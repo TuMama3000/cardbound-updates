@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <script>
-window.CB_V='4.28';
+window.CB_V='4.3.0';
+/* NOTA PARA CLAUDE (numeración de versiones, formato X.Y.Z): en cada versión nueva se suma 1 SOLO al último número, hasta 9.
+   Después del 9, el número del centro sube 1 y el último vuelve a empezar en 0 (4.2.9 → 4.3.0 → 4.3.1). El primero no se cambia. */
 /* NOTA PARA CLAUDE (actualizaciones): la versión se cambia SOLO en window.CB_V. Se publica en github.com/TuMama3000/cardbound-updates (rama main):
    juego.html (este archivo) y version.json {v,bytes,sig}; sig = RSA PKCS1v1.5 SHA-256 en base64, con la clave del kit, del texto v+"\n"+sha256hex(juego.html).
    AL EMPAQUETAR: assets/index.html NO es este archivo, sino la plantilla de <template id="cb-cargador"> con @V@=versión y @BASE@=este HTML como cadena JSON (con "</" escrito "<\/").
@@ -973,8 +975,8 @@ function choose(c){if(!busy&&repetido(P,c)){say(`${c.n} ya está en tu campo.`);
 $('me').onclick=e=>{if(pick&&pick.tg=='x'&&e.target.closest('#nP'))target(P,'a')};
 $('foe').onclick=e=>{if(pick&&pick.tg[pick.t.length]=='n'&&e.target.closest('#nE'))target(E,'e')};
 $('go').onclick=()=>{if(over)return irMenu();if(prio!=P)return;sel=aim=null;act(async()=>{if(phase=='play'&&!stack.length&&token==P&&!attacked&&atk.length)attack(P);else await pass(P)})};
-// ===== Temporizador de turno (1:30) y ronda =====
-const TURNO=90;let tRest=TURNO,tClave='',tAntes=Date.now();
+// ===== Temporizador de turno (2:00) y ronda =====
+const TURNO=120;let tRest=TURNO,tClave='',tAntes=Date.now();
 const reloj90=document.createElement('div');reloj90.id='turno';reloj90.hidden=true;reloj90.innerHTML='<b></b><span></span>';$('go').after(reloj90);
 setInterval(()=>{const ahora=Date.now(),d=(ahora-tAntes)/1000;tAntes=ahora;
  const vivo=P&&E&&round>0&&!over&&$('inicio').hidden;reloj90.hidden=!vivo;if(!vivo){tClave='';return}
@@ -1330,7 +1332,8 @@ fit();
 function appPausa(p){document.documentElement.classList.toggle('dormido',p);
  if(p){src&&src.pause();ac&&ac.suspend()}else{ac&&ac.resume();src&&src.play().catch(()=>{})}}
 document.addEventListener('visibilitychange',()=>appPausa(document.hidden));
-function appAtras(){if(!$('sala').hidden){$('sala-x').click();return true}
+function appAtras(){if(window.cierraAmigos&&cierraAmigos())return true;
+ if(!$('sala').hidden){$('sala-x').click();return true}
  if(document.getElementById('det')){cerrarDetalle();return true}
  if(!$('menu').hidden){$('res').click();return true}
  if(!$('inicio').hidden){if($('inicio').dataset.p=='main')return false;panel({editor:'mazos',mazos:volverA}[$('inicio').dataset.p]||'main');return true}
@@ -1511,7 +1514,7 @@ function llega(N,m){if(NET!=N)return;if(N.par&&m.id!=N.par)return;
  if(m.k=='hola'&&N.host){N.par=m.id;
   // versiones distintas: no hay partida (los clientes sin número de versión solo entienden 'adios')
   if(m.v!==VERSION){enviar(m.v?{k:'ver',para:m.id,v:VERSION}:{k:'adios'});salir();return errorVersion(m.v)}
-  const seed=Math.random()*2**31|0;enviar({k:'ini',v:VERSION,para:m.id,seed,nombre:miNombre(),icono:cuenta.icono,mazo:N.mazo,mi:N.info,elo:ELO.online});return jugar(seed,m)}
+  const seed=Math.random()*2**31|0;enviar({k:'ini',v:VERSION,para:m.id,seed,am:window.miCodigo,nombre:miNombre(),icono:cuenta.icono,mazo:N.mazo,mi:N.info,elo:ELO.online});return jugar(seed,m)}
  if(m.k=='ver'&&!N.host){if(m.para!=N.id)return;salir();return errorVersion(m.v)}
  if(m.k=='ini'&&!N.host){if(m.para!=N.id)return;N.par=m.id;
   if(m.v!==VERSION){enviar({k:'adios'});salir();return errorVersion(m.v)}
@@ -1520,7 +1523,7 @@ function llega(N,m){if(NET!=N)return;if(N.par&&m.id!=N.par)return;
  N.cola.push(m);N.avisar&&N.avisar()}
 async function recibir(){const N=NET;while(N==NET&&!N.cola.length)await new Promise(r=>N.avisar=r);return N==NET?N.cola.shift():null}
 // ventana de versiones distintas; v es la del rival (sin valor = versión antigua)
-function errorVersion(v){estado('');const mia=!!v&&String(v).localeCompare(VERSION,undefined,{numeric:true})>0;
+function errorVersion(v){estado('');const mia=!!v&&((a,b)=>a>b)(...[v,VERSION].map(x=>String(x).split('.').reduce((n,p)=>n*1000+ +p,0)));
  const e=fly('version','<div role="alertdialog"><h2></h2><p></p><p>Ambos deben usar la misma versión para jugar.</p><button class="boton">Entendido</button></div>');
  e.querySelector('h2').textContent=mia?'Tu versión está desactualizada':'El rival tiene una versión desactualizada';
  e.querySelector('p').textContent=`Tu versión: ${VERSION} · Rival: ${v?String(v).slice(0,12):'anterior a '+VERSION}`;
@@ -1529,7 +1532,7 @@ const miNombre=()=>cuenta.nombre.trim().slice(0,16)||'Jugador';
 function aviso(t){NET&&NET.jugando?say(t):estado(t)}
 function salir(){$('sala').hidden=true;const N=NET;if(!N)return;NET=null;clearInterval(N.ping);N.ws.close();N.avisar&&N.avisar();AZAR=Math.random;ritmo=leer('ritmo',1);for(const b of $('m-ritmo').children)b.disabled=false}
 function abrir(host,sala,mazo){salir();const N=NET={host,sala,mazo,info:infoMazo(mazo),id:Math.random().toString(36).slice(2,10),env:[],cola:[],espera:0};
- N.alListo=()=>{if(host){if(!N.jugando)verSala('¡Sala creada! Tu código es:',sala)}else{estado('Buscando la sala…');enviar({k:'hola',v:VERSION,nombre:miNombre(),icono:cuenta.icono,mazo,mi:N.info,elo:ELO.online})}};
+ N.alListo=()=>{if(host){if(!N.jugando)verSala('¡Sala creada! Tu código es:',sala)}else{estado('Buscando la sala…');enviar({k:'hola',v:VERSION,am:window.miCodigo,nombre:miNombre(),icono:cuenta.icono,mazo,mi:N.info,elo:ELO.online})}};
  estado('');esperar();verSala(host?'Creando la sala…':'Conectando…');conectar(N)}
 // reloj de la ventana de espera; se detiene solo al cerrarse
 let reloj=0;
@@ -1944,7 +1947,7 @@ detalle=c=>abrir(c,c);
 .fly.dlg[data-lado=der] i{top:calc(var(--cy) - 8px);left:-11px;rotate:135deg}
 .fly.dlg[data-lado=izq] i{top:calc(var(--cy) - 8px);right:-11px;rotate:-45deg}
 @keyframes globo{from{opacity:0;scale:.85}}
-#turno{position:absolute;right:40px;top:290px;width:140px;box-sizing:border-box;padding:6px 0;text-align:center;background:#1a1006e6;border:3px solid #d8b25c;border-radius:14px;color:#fff3cf;font:bold 20px/1.25 Georgia,serif;z-index:7}
+#turno{position:absolute;right:40px;top:238px;width:140px;box-sizing:border-box;padding:6px 0;text-align:center;background:#1a1006e6;border:3px solid #d8b25c;border-radius:14px;color:#fff3cf;font:bold 20px/1.25 Georgia,serif;z-index:7}
 .movil #turno{right:24px;width:150px}#turno[hidden]{display:none}#turno b,#turno span{display:block}#turno span{font-size:30px;font-variant-numeric:tabular-nums}
 #turno.rival{opacity:.7}#turno.poco span{color:#ff5a4d}
 </style>
@@ -2037,6 +2040,106 @@ document.fonts?.ready.then(()=>window.ajustaCartas());
 window.ajustaCartas=()=>{memo.clear();for(const c of document.querySelectorAll('.card'))hechas.delete(c);ajusta()}})();
 </script>
 
+<style>
+/* ===== Amigos: botón circular y ventana lateral (un cuarto derecho de la pantalla) ===== */
+#stage #top{align-items:center}
+#stage .am-b{width:66px;height:66px;flex:none;border-radius:50%;border:4px solid #e8c56a;background:radial-gradient(#4a3578,#160d2b);color:#fff;font-size:32px;line-height:1;padding:0;cursor:pointer}
+#am-menu{position:absolute;right:14px;top:12px;z-index:6}
+#inicio:not([data-p=main]) #am-menu{display:none}
+#am-win{position:absolute;top:0;right:0;bottom:0;width:400px;box-sizing:border-box;z-index:58;display:flex;flex-direction:column;background:#140c24f7;border:3px solid #e8c56a;border-radius:18px 0 0 18px;color:#fff;font:18px/1.4 'Segoe UI',system-ui,sans-serif}
+#am-win[hidden]{display:none}
+#am-win header{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;border-bottom:2px solid #e8c56a55;font-size:26px}
+#am-body{flex:1;overflow:auto;padding:14px 20px;text-align:center;touch-action:pan-y}
+#am-body p{margin:8px 0}#am-yo{font-size:26px;user-select:text;-webkit-user-select:text}
+#am-cod{width:190px;padding:8px;font-size:17px;text-transform:uppercase;text-align:center;margin-right:8px}
+.am-x{padding:7px 12px;font:bold 16px Georgia,serif;color:#fff0c4;background:#5a3c1a;border:2px solid #d8b25c;border-radius:10px;cursor:pointer;margin:2px 4px}.am-x:disabled{opacity:.4}
+.am-fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#ffffff0d;border-radius:10px;padding:8px;margin-bottom:10px;text-align:left}
+.am-fila>.art{width:52px;height:52px;line-height:52px;flex:none;border-radius:50%;overflow:hidden}.am-fila b,.am-fila small{display:block}.am-fila p{width:100%;text-align:right}
+.am-b.hay{box-shadow:0 0 0 4px #ff5a4d}
+#am-inv{position:absolute;left:50%;top:40px;translate:-50% 0;z-index:59;background:#140c24;border:3px solid #e8c56a;border-radius:14px;padding:10px 24px 16px;color:#fff;font:22px 'Segoe UI',sans-serif;text-align:center}
+#am-fin{position:absolute;right:40px;top:615px;z-index:30;width:auto}#stage #am-fin[hidden]{display:none}
+</style>
+<script>
+(()=>{
+const st=document.getElementById('stage'),win=document.createElement('div');win.id='am-win';win.hidden=true;
+win.innerHTML='<header><b>👥 Amigos</b><button class="boton chico">Cerrar</button></header><div id="am-body"><p>Todavía no tienes amigos agregados.</p></div>';
+const boton=id=>{const b=document.createElement('button');b.id=id;b.className='am-b';b.textContent='👥';b.title=b.ariaLabel='Amigos';b.onclick=e=>{e.stopPropagation();win.hidden=!win.hidden};return b};
+document.getElementById('top').append(boton('am-juego'));
+document.getElementById('inicio').append(boton('am-menu'));
+st.append(win);
+win.querySelector('button').onclick=()=>win.hidden=true;
+window.cierraAmigos=()=>!win.hidden&&(win.hidden=true);
+})();
+</script>
+<script>
+// ===== Amigos: códigos, solicitudes, presencia e invitaciones =====
+(()=>{
+const el=id=>document.getElementById(id),st=el('stage'),win=el('am-win'),body=el('am-body');
+const lee=k=>{try{return localStorage.getItem('cardbound-'+k)}catch(e){return null}};
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',azar=n=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>ABC[x%ABC.length]).join('');
+const FORMA=/^GM-[A-Z2-9]{8}$/;
+let yo=lee('codigo');if(!FORMA.test(yo||'')){yo='GM-'+azar(8);guardar('codigo',yo)}
+window.miCodigo=yo;
+let amigos={};try{amigos=JSON.parse(lee('amigos'))||{}}catch(e){}
+const salva=()=>guardar('amigos',JSON.stringify(amigos)),visto={},jugando={};
+let ws=null,lista=false,ultimo=null,aviso='';
+const enPartida=()=>!!(P&&E&&round>0&&!over&&el('inicio').hidden);
+const limpio=n=>String(n||'Jugador').replace(/[<>&]/g,'').slice(0,16);
+function manda(a,m){if(lista&&ws.readyState==1)ws.send(paquete(48,[...str('genmetsu/amigos/'+a),...utf(JSON.stringify({...m,de:yo,n:miNombre(),i:cuenta.icono}))]))}
+function conecta(){ws=new WebSocket(BROKER,'mqtt');ws.binaryType='arraybuffer';let buf=[];
+ ws.onopen=()=>ws.send(paquete(16,[...str('MQTT'),4,2,0,60,...str('am'+azar(10))]));
+ ws.onmessage=e=>{buf.push(...new Uint8Array(e.data));for(;;){let n=0,m=1,i=1,b;do{if(i>=buf.length)return;b=buf[i++];n+=(b&127)*m;m*=128}while(b&128);if(buf.length<i+n)return;
+  const tipo=buf[0]>>4,d=buf.slice(i,i+n);buf=buf.slice(i+n);
+  if(tipo==2)ws.send(paquete(130,[0,1,...str('genmetsu/amigos/'+yo),0]));
+  if(tipo==9){lista=true;latido();pinta()}
+  if(tipo==3)try{llego(JSON.parse(new TextDecoder().decode(new Uint8Array(d.slice(2+(d[0]<<8|d[1]))))))}catch(e){}}};
+ ws.onclose=()=>{lista=false;pinta();setTimeout(conecta,4000)}}
+function llego(m){const c=m.de;if(!FORMA.test(c)||c==yo)return;let a=amigos[c];
+ const datos=est=>{amigos[c]={n:limpio(m.n),i:String(m.i||''),est};salva()};
+ if(m.k=='sol'){if(a&&a.est!='rec'){datos('ok');visto[c]=Date.now();manda(c,{k:'ok'})}else if(a||Object.keys(amigos).length<50)datos('rec')}
+ else if(!a)return;
+ else if(m.k=='ok'&&a.est!='rec'){datos('ok');visto[c]=Date.now()}
+ else if(m.k=='no'){delete amigos[c];salva()}
+ else if(m.k=='p'&&a.est=='ok'){datos('ok');visto[c]=Date.now();jugando[c]=!!m.j;if(!m.r)manda(c,{k:'p',r:1,j:enPartida()})}
+ else if(m.k=='inv'&&a.est=='ok'&&/^[A-Z2-9]{6}$/.test(m.sala))invitacion(limpio(m.n),m.sala);
+ pinta()}
+function latido(){for(const[c,a]of Object.entries(amigos)){if(a.est=='ok')manda(c,{k:'p',j:enPartida()});if(a.est=='env')manda(c,{k:'sol'})}}
+function agrega(c,n,i){if(!FORMA.test(c))return'Ese código no es válido.';if(c==yo)return'Ese es tu propio código.';
+ const a=amigos[c];if(a&&a.est=='ok')return'Ya son amigos.';
+ amigos[c]={n:n||c,i:i||'',est:a&&a.est=='rec'?'ok':'env'};salva();manda(c,{k:a&&a.est=='rec'?'ok':'sol'});
+ return amigos[c].est=='ok'?'¡Ahora son amigos!':'Solicitud enviada. Le llegará cuando ambos estén conectados.'}
+function sala(host,codigo){win.hidden=true;irMenu('online');abrir(host,codigo,elegirSet(mazoActual().v))}
+function invitacion(nombre,codigo){el('am-inv')?.remove();const d=document.createElement('div');d.id='am-inv';
+ d.append(Object.assign(document.createElement('p'),{textContent:nombre+' te invita a jugar'}),btn('Unirse',()=>{if(enPartida()){d.firstChild.textContent='Termina tu partida para unirte';return}d.remove();sala(false,codigo)}),btn('Ignorar',()=>d.remove()));
+ st.append(d);setTimeout(()=>d.remove(),60000)}
+function btn(t,f,off){const b=document.createElement('button');b.className='am-x';b.textContent=t;b.disabled=!!off;b.onclick=f;return b}
+body.innerHTML='<p>Tu código<br><b id="am-yo"></b></p><button class="am-x" id="am-copia">Copiar</button><p><input id="am-cod" maxlength="11" placeholder="GM-XXXXXXXX" enterkeyhint="done"><button class="am-x" id="am-add">Agregar</button></p><p id="am-msg"></p><div id="am-lista"></div>';
+el('am-yo').textContent=yo;
+el('am-copia').onclick=()=>navigator.clipboard?.writeText(yo).then(()=>el('am-msg').textContent='Código copiado.',()=>el('am-msg').textContent='Mantén presionado el código para copiarlo.');
+el('am-add').onclick=()=>{el('am-msg').textContent=agrega(el('am-cod').value.trim().toUpperCase());pinta()};
+let firma='';
+function pinta(){
+ const hay=Object.values(amigos).some(a=>a.est=='rec');for(const id of['am-juego','am-menu'])el(id).classList.toggle('hay',hay);
+ const en=c=>Date.now()-(visto[c]||0)<40000,ocupado=enPartida()||!!(NET&&!NET.jugando);
+ const f=JSON.stringify([amigos,Object.keys(amigos).map(c=>[en(c),jugando[c]]),ocupado,ultimo,lista]);if(f==firma)return;firma=f;
+ const l=el('am-lista');l.replaceChildren();
+ const fila=(c,a,estado,...bs)=>{const d=document.createElement('div');d.className='am-fila';d.innerHTML=avatar(a.i)+'<div><b></b><small></small></div>';d.querySelector('b').textContent=a.n;d.querySelector('small').textContent=estado;const x=document.createElement('p');x.append(...bs);d.append(x);l.append(d)};
+ const quita=c=>()=>{manda(c,{k:'no'});delete amigos[c];salva();pinta()};
+ if(!lista)l.append('Conectando…');
+ if(ultimo&&!amigos[ultimo.c])fila(ultimo.c,{n:ultimo.n,i:ultimo.i},'Último rival',btn('Agregar amigo',()=>{el('am-msg').textContent=agrega(ultimo.c,ultimo.n,ultimo.i);pinta()}));
+ for(const[c,a]of Object.entries(amigos).sort((x,y)=>en(y[0])-en(x[0]))){
+  if(a.est=='rec')fila(c,a,'Quiere ser tu amigo',btn('Aceptar',()=>{agrega(c,a.n,a.i);pinta()}),btn('Rechazar',quita(c)));
+  else if(a.est=='env')fila(c,a,'Solicitud pendiente',btn('Cancelar',quita(c)));
+  else{const b=btn('Quitar',()=>{if(b.textContent=='¿Seguro?')quita(c)();else b.textContent='¿Seguro?'});
+   fila(c,a,!en(c)?'Desconectado':jugando[c]?'🟠 En partida':'🟢 En línea',btn('Invitar a jugar',()=>{const s=azar(6);sala(true,s);manda(c,{k:'inv',sala:s})},!en(c)||jugando[c]||ocupado),b)}}
+ if(!l.childElementCount)l.append('Todavía no tienes amigos agregados.')}
+const fin=document.createElement('button');fin.id='am-fin';fin.className='boton';fin.textContent='Agregar amigo';fin.hidden=true;st.append(fin);
+fin.onclick=()=>{agrega(ultimo.c,ultimo.n,ultimo.i);win.hidden=false;pinta()};
+setInterval(()=>{const m=NET&&NET.jugando&&NET.datos;if(m&&FORMA.test(m.am)&&m.am!=yo)ultimo={c:m.am,n:limpio(m.nombre),i:String(m.icono||'')};
+ fin.hidden=!(m&&over&&el('inicio').hidden&&ultimo&&!amigos[ultimo.c]);pinta()},500);
+setInterval(latido,15000);conecta();pinta();
+})();
+</script>
 <style>
 /* ===== Pantalla fija como app: sin barras, rebote ni selección ===== */
 html,body{overscroll-behavior:none}
