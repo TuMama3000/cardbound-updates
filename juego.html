@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <script>
-window.CB_V='4.4.1';
+window.CB_V='4.4.3';
 /* NOTA PARA CLAUDE (numeración de versiones, formato X.Y.Z): en cada versión nueva se suma 1 SOLO al último número, hasta 9.
    Después del 9, el número del centro sube 1 y el último vuelve a empezar en 0 (4.2.9 → 4.3.0 → 4.3.1). El primero no se cambia. */
 /* NOTA PARA CLAUDE (actualizaciones): la versión se cambia SOLO en window.CB_V. Se publica en github.com/TuMama3000/cardbound-updates (rama main):
@@ -909,6 +909,8 @@ async function pass(s){if(over||prio!=s)return;
  else{sfx('pasa');say(`${who(s)} pasa.`);prio=opp(s);if(++passes>=2)await newRound()}
  render()}
 const dmg=(a,d)=>Math.max(0,a.a+(EL[a.el][1]==d.el?1:0));
+// ventaja elemental: el 1 de daño va primero; quien muere por él ya no golpea, y su rival tampoco
+const remata=(a,b)=>{for(const[u,v]of[[a,b],[b,a]])if(EL[u.el][1]==v.el&&dmg(u,v)-(u==a?v.red||0:0)>=1&&!v.sh&&!(v.n=='Saunsum'&&v.rr!=round)&&v.h<=1)return v};
 // atacante trabado: su defensor murió, forcejea un poco y se queda en su sitio
 async function trabado(a){const x=node(a);if(!x||matchMedia('(prefers-reduced-motion:reduce)').matches)return wait(300);
  sfx('pasa');x.animate([0,-10,10,-8,8,-5,5,-2,0].map(v=>({translate:v+'px 0'})),{duration:550,composite:'add'});await wait(800)}
@@ -919,8 +921,8 @@ async function fight(def){const g=gid;fighting=true;const golpes=new Set,duo=['K
     // con escudo o con la reducción de Saunsum lista, el daño va junto para no alterar las reglas
     if(EL[u.el][1]!=v.el||total<1)continue;await bolt(u.dom,v.dom,u.el);if(g!=gid)return;
     if(v.sh||v.n=='Saunsum'&&v.rr!=round)continue;const n=hurt(v,1);if(u==a)pa=n;else pb=n;render();pop(v.dom,'-'+n);await wait(350);if(g!=gid)return}
-   await lunge(a,b);if(g!=gid)return}
-  if(b){const esc=b.sh&&b.esp,x=pa+hurt(b,Math.max(0,dmg(a,b)-(b.red||0)-pa));b.red=0;if(esc&&dmg(a,b)>0){b.esp=0;hurt(a,1)}const y=pb+hurt(a,dmg(b,a)-pb);for(const[u,v]of[[a,b],[b,a]]){if(u.n=='Saunsum'&&u.lv&&(u==a?y:x)>=0)hurt(v,1);if(u.n=='Guerrero de Crestfall'&&u==b&&u.h>0)heal(opp(token),u,1)}if(a.n=='Sataki'&&a.reto==b){distinto(a,b);if(a.lv&&b.h<=0){a.h++;a.m++}}say(`${b.n} bloquea a ${a.n}: ${x} y ${y} de daño.`);render();pop(b.dom,'-'+(x-pa),1);pop(a.dom,'-'+(y-pb),1);die(a);die(b)}
+   if(a.h>0&&b.h>0){await lunge(a,b);if(g!=gid)return}}
+  if(b){const fin=a.h<=0||b.h<=0,esc=!fin&&b.sh&&b.esp,x=pa+(fin?0:hurt(b,Math.max(0,dmg(a,b)-(b.red||0)-pa)));b.red=0;if(esc&&dmg(a,b)>0){b.esp=0;hurt(a,1)}const y=pb+(fin?0:hurt(a,dmg(b,a)-pb));if(!fin)for(const[u,v]of[[a,b],[b,a]]){if(u.n=='Saunsum'&&u.lv&&(u==a?y:x)>=0)hurt(v,1);if(u.n=='Guerrero de Crestfall'&&u==b&&u.h>0)heal(opp(token),u,1)}if(fin&&b.n=='Guerrero de Crestfall'&&b.h>0)heal(opp(token),b,1);if(a.n=='Sataki'&&a.reto==b){distinto(a,b);if(a.lv&&b.h<=0){a.h++;a.m++}}say(`${b.n} bloquea a ${a.n}: ${x} y ${y} de daño.`);render();pop(b.dom,'-'+(x-pa),1);pop(a.dom,'-'+(y-pb),1);die(a);die(b);if(fin&&a.h>0){await trabado(a);if(g!=gid)return}}
   else{def.h-=a.a;if(a.a>0)golpes.add(a.n);say(`${a.n} golpea el Núcleo: ${a.a}.`);render();pop(node(def),'-'+a.a,1);if(def==E&&a.a>0)talk('herido');if(a.n=='Alex'){await enredar(a,def);if(g!=gid)return}}
   const own=opp(def);if(a.h>0){if(a.ar){heal(own,a,1);distinto(a.ar,a)}for(const r of own.b)if(r.n=='Árabas'&&r.lv&&r.vr!=round){r.vr=round;buff(a,1,1)}}a.ar=null;
   await wait(800);if(g!=gid)return;if(def.h<=0)break}
@@ -960,12 +962,13 @@ async function pasarMana(){const g=gid;
   if(lados.some(l=>l.n))await nap(165);
   for(let q;(q=lados.filter(l=>l.n>0)).length;){for(const l of q){l.n--;l.s.sp++}render();for(const{s}of q)brillo(s,'.gems.sp i',s.sp-1);sfx('manaEntra');await nap(215)}}
  if(g==gid)await nap(hubo?235:400)}
+const robosRonda=r=>r>=8?2:1;
 async function newRound(){if(round>0)await pasarMana();round++;token=orden()[round%2?0:1];prio=token;passes=0;attacked=false;phase='play';atk=[];blocks=new Map;stack=[];sel=aim=pick=null;logs=[];
  const dones=[];for(const s of[P,E])for(const k of[...s.hand,...s.d])if(k.cb){k.c=k.cb;delete k.cb}for(const s of orden()){if(round>1)s.sp=Math.min(3,s.sp+s.m);s.m=Math.min(10,round);for(const u of s.b){u.a=Math.max(0,u.a-(u.ta||0));if(u.th){const lost=u.m-u.h;u.m-=u.th;u.h=Math.max(1,u.m-lost)}if(u.el0&&!(u.dur-->0)){u.el=u.el0;u.el0=null}s.le=null;if(u.dot){u.h--;u.dot=0}u.red=u.esp=u.ta=u.th=u.sh=u.stun=u.nob=u.used=u.robo=0;u.reto=null}for(const u of s.b)if(u.n=='Owen'){if(u.lv){const a=weak({b:s.b});buff(a,1,1);dones.push([u,a])}else{const a=pickR(s.b);a.h++;a.m++;u.p=(u.p||0)+1;dones.push([u,a])}}}
  say(`— Ronda ${round}: ataca ${who(token)} —`);render();
  sfx('ronda');const an=fly('rnd',`Ronda ${round}<small>${token==P?'Tu ataque':'Ataca '+who(E)}</small>`);await wait(3000);an.remove();
  await Promise.all(dones.map(async([o,a])=>{await bolt(o.dom,a.dom,o.el);pop(a.dom,'+1')}));
- for(const s of orden()){const n=s.hand.length,k=draw(s),cupo=s.hand.length>n;if(cupo||k&&k.vine)await show(s==P?k:null,s,$(s==P?'dP':'dE'),cupo?(s==P?$('hand'):$('eh')):null,k);render();if(s.h<=0)break}
+ robos:for(let i=0;i<robosRonda(round);i++)for(const s of orden()){const n=s.hand.length,k=draw(s),cupo=s.hand.length>n;if(cupo||k&&k.vine)await show(s==P?k:null,s,$(s==P?'dP':'dE'),cupo?(s==P?$('hand'):$('eh')):null,k);render();if(s.h<=0)break robos}
  clean();render();if(round==1)talk('inicio')}
 function start(){limpiar();partida={modo:'cpu',rival:ELO_CPU[dif]??1000,dev:DEV.on};over=false;playMusic('early');perfiles();P=side(lista(mazoP));E=side(lista(mazoE));round=0;phase='play';prio=token=null;attacked=false;logs=[];marca=null;render();intro().then(mulligan).then(newRound).then(run)}
 async function act(fn){if(busy||over)return;busy=true;pick=null;await fn();await run()}
@@ -1255,8 +1258,8 @@ function combateSim(){if(!atk.length)return;
  if(phase=='play')for(const u of atk)if(u.trampa){hurt(u,u.trampa.n?2:1);u.trampa=0}
  onAttack(own,def);bloqueoMilysai();limpiaSim();
  for(const a of atk){const b=blocks.get(a);if(a.h<=0||a.stun||b&&(b.h<=0||b.stun))continue;
-  if(b){if(b.n=='Guerrero de Crestfall')buff(b,0,1);const esc=b.sh&&b.esp,x=hurt(b,Math.max(0,dmg(a,b)-(b.red||0)));b.red=0;if(esc&&dmg(a,b)>0)hurt(a,1);const y=hurt(a,dmg(b,a));
-   for(const[u,v]of[[a,b],[b,a]]){if(u.n=='Saunsum'&&u.lv&&(u==a?y:x)>=0)hurt(v,1);if(u.n=='Guerrero de Crestfall'&&u==b&&u.h>0)heal(def,u,1)}
+  if(b){if(b.n=='Guerrero de Crestfall')buff(b,0,1);const m_=remata(a,b),esc=!m_&&b.sh&&b.esp,x=m_?(m_==b?hurt(b,1):0):hurt(b,Math.max(0,dmg(a,b)-(b.red||0)));b.red=0;if(esc&&dmg(a,b)>0)hurt(a,1);const y=m_?(m_==a?hurt(a,1):0):hurt(a,dmg(b,a));
+   for(const[u,v]of[[a,b],[b,a]]){if(!m_&&u.n=='Saunsum'&&u.lv&&(u==a?y:x)>=0)hurt(v,1);if(u.n=='Guerrero de Crestfall'&&u==b&&u.h>0)heal(def,u,1)}
    if(a.n=='Sataki'&&a.reto==b){distinto(a,b);if(a.lv&&b.h<=0){a.h++;a.m++}}}
   else{def.h-=a.a;if(a.n=='Alex')sembrar(def,a.lv?3:2,own)}
   if(a.h>0){if(a.ar){heal(own,a,1);distinto(a.ar,a)}for(const r of own.b)if(r.n=='Árabas'&&r.lv&&r.vr!=round){r.vr=round;buff(a,1,1)}}
@@ -1832,8 +1835,8 @@ function simula(){const g={P,E,atk,blocks,golpeados,logs:[...logs]},m=new Map,cp
   if(phase=='play')for(const u of atk)if(u.trampa){hurt(u,u.trampa.n?2:1);u.trampa=0}
   const tiros=onAttack(own,def);bloqueoMilysai();limpia();
   for(const a of atk){const b=blocks.get(a);if(a.h<=0||a.stun||(b&&(b.h<=0||b.stun)))continue;
-   if(b){if(b.n=='Guerrero de Crestfall')buff(b,0,1);const esc=b.sh&&b.esp,x=hurt(b,Math.max(0,dmg(a,b)-(b.red||0)));b.red=0;if(esc&&dmg(a,b)>0)hurt(a,1);const y=hurt(a,dmg(b,a));
-    for(const[u,v]of[[a,b],[b,a]]){if(u.n=='Saunsum'&&u.lv&&(u==a?y:x)>=0)hurt(v,1);if(u.n=='Guerrero de Crestfall'&&u==b&&u.h>0)heal(def,u,1)}if(a.n=='Sataki'&&a.reto==b&&a.lv&&b.h<=0){a.h++;a.m++}}
+   if(b){if(b.n=='Guerrero de Crestfall')buff(b,0,1);const m_=remata(a,b),esc=!m_&&b.sh&&b.esp,x=m_?(m_==b?hurt(b,1):0):hurt(b,Math.max(0,dmg(a,b)-(b.red||0)));b.red=0;if(esc&&dmg(a,b)>0)hurt(a,1);const y=m_?(m_==a?hurt(a,1):0):hurt(a,dmg(b,a));
+    for(const[u,v]of[[a,b],[b,a]]){if(!m_&&u.n=='Saunsum'&&u.lv&&(u==a?y:x)>=0)hurt(v,1);if(u.n=='Guerrero de Crestfall'&&u==b&&u.h>0)heal(def,u,1)}if(a.n=='Sataki'&&a.reto==b&&a.lv&&b.h<=0){a.h++;a.m++}}
    else def.h-=a.a;
    if(a.h>0){if(a.ar)heal(own,a,1);for(const z of own.b)if(z.n=='Árabas'&&z.lv&&z.vr!=round){z.vr=round;buff(a,1,1)}}if(def.h<=0)break}
   limpia();return{u:[...m],n:[['nP',g.P.h,P.h],['nE',g.E.h,E.h]]}}
@@ -2365,6 +2368,8 @@ setInterval(latido,15000);conecta();pinta();
 (()=>{
 // NOTA PARA CLAUDE (novedades): en CADA versión nueva actualiza NOVEDADES con los cambios, en lenguaje de jugador.
 const NOVEDADES=[
+ ['Versión 4.4.3',['Desde la ronda 8 se roban 2 cartas por ronda; ya no sube a 3 en la ronda 12.']],
+ ['Versión 4.4.2',['Desde la ronda 8 cada jugador roba 2 cartas por ronda.','Corregido: una carta que muere por el daño de ventaja elemental ya no golpea. Si era el defensor, el atacante queda bloqueado y no recibe daño.']],
  ['Versión 4.4.1',['El juego ahora envía estadísticas anónimas al terminar cada partida (resultado, ronda y cartas del mazo) para equilibrar las cartas.']],
  ['Versión 4.4.0',['La CPU aprendió a jugar: usa mejor sus hechizos, sus ataques y sus bloqueos.','Cada dificultad juega distinto: Fácil es un principiante, Intermedio juega con sentido y Difícil planea combinaciones y busca el remate.']],
  ['Versión 4.3.9',['Cada rival de la CPU juega ahora su propio mazo, pensado para su personaje.','Ya no hay que elegir el set del rival: tócalo y empieza la partida.']],
