@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <script>
-window.CB_V='4.3.0';
+window.CB_V='4.3.2';
 /* NOTA PARA CLAUDE (numeración de versiones, formato X.Y.Z): en cada versión nueva se suma 1 SOLO al último número, hasta 9.
    Después del 9, el número del centro sube 1 y el último vuelve a empezar en 0 (4.2.9 → 4.3.0 → 4.3.1). El primero no se cambia. */
 /* NOTA PARA CLAUDE (actualizaciones): la versión se cambia SOLO en window.CB_V. Se publica en github.com/TuMama3000/cardbound-updates (rama main):
@@ -1332,7 +1332,8 @@ fit();
 function appPausa(p){document.documentElement.classList.toggle('dormido',p);
  if(p){src&&src.pause();ac&&ac.suspend()}else{ac&&ac.resume();src&&src.play().catch(()=>{})}}
 document.addEventListener('visibilitychange',()=>appPausa(document.hidden));
-function appAtras(){if(window.cierraAmigos&&cierraAmigos())return true;
+function appAtras(){if(window.cierraNovedades&&cierraNovedades())return true;
+ if(window.cierraAmigos&&cierraAmigos())return true;
  if(!$('sala').hidden){$('sala-x').click();return true}
  if(document.getElementById('det')){cerrarDetalle();return true}
  if(!$('menu').hidden){$('res').click();return true}
@@ -2100,10 +2101,11 @@ function llego(m){const c=m.de;if(!FORMA.test(c)||c==yo)return;let a=amigos[c];
  else if(!a)return;
  else if(m.k=='ok'&&a.est!='rec'){datos('ok');visto[c]=Date.now()}
  else if(m.k=='no'){delete amigos[c];salva()}
- else if(m.k=='p'&&a.est=='ok'){datos('ok');visto[c]=Date.now();jugando[c]=!!m.j;if(!m.r)manda(c,{k:'p',r:1,j:enPartida()})}
+ else if(m.k=='p'&&a.est=='ok'){datos('ok');visto[c]=Date.now();jugando[c]=!!m.j;if(!m.r&&!document.hidden)manda(c,{k:'p',r:1,j:enPartida()})}
+ else if(m.k=='off'){visto[c]=0}
  else if(m.k=='inv'&&a.est=='ok'&&/^[A-Z2-9]{6}$/.test(m.sala))invitacion(limpio(m.n),m.sala);
  pinta()}
-function latido(){for(const[c,a]of Object.entries(amigos)){if(a.est=='ok')manda(c,{k:'p',j:enPartida()});if(a.est=='env')manda(c,{k:'sol'})}}
+function latido(){if(document.hidden)return;for(const[c,a]of Object.entries(amigos)){if(a.est=='ok')manda(c,{k:'p',j:enPartida()});if(a.est=='env')manda(c,{k:'sol'})}}
 function agrega(c,n,i){if(!FORMA.test(c))return'Ese código no es válido.';if(c==yo)return'Ese es tu propio código.';
  const a=amigos[c];if(a&&a.est=='ok')return'Ya son amigos.';
  amigos[c]={n:n||c,i:i||'',est:a&&a.est=='rec'?'ok':'env'};salva();manda(c,{k:a&&a.est=='rec'?'ok':'sol'});
@@ -2137,7 +2139,43 @@ const fin=document.createElement('button');fin.id='am-fin';fin.className='boton'
 fin.onclick=()=>{agrega(ultimo.c,ultimo.n,ultimo.i);win.hidden=false;pinta()};
 setInterval(()=>{const m=NET&&NET.jugando&&NET.datos;if(m&&FORMA.test(m.am)&&m.am!=yo)ultimo={c:m.am,n:limpio(m.nombre),i:String(m.icono||'')};
  fin.hidden=!(m&&over&&el('inicio').hidden&&ultimo&&!amigos[ultimo.c]);pinta()},500);
+// al salir o pasar a segundo plano se avisa a los amigos; al volver se anuncia de nuevo
+const despide=()=>{for(const[c,a]of Object.entries(amigos))if(a.est=='ok')manda(c,{k:'off'})};
+document.addEventListener('visibilitychange',()=>document.hidden?despide():latido());
+addEventListener('pagehide',despide);
 setInterval(latido,15000);conecta();pinta();
+})();
+</script>
+<style>
+#nv-b{position:absolute;right:16px;bottom:72px;z-index:6;width:52px;height:52px;border-radius:12px;border:3px solid #d8b25c;background:#1a1006e0;font-size:28px;padding:0;cursor:pointer}
+#inicio:not([data-p=main]) #nv-b{display:none}
+#nv{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:#000c}
+#nv[hidden]{display:none}
+#nv>div{width:min(680px,92vw);max-height:90vh;display:flex;flex-direction:column;background:#140c24;border:3px solid #e8c56a;border-radius:18px;color:#fff;font:clamp(14px,2.2vw,19px)/1.45 'Segoe UI',system-ui,sans-serif}
+#nv h2{margin:0;padding:12px 20px;text-align:center;color:#ffd35a;font:bold 1.7em Georgia,serif;border-bottom:2px solid #e8c56a55}
+#nv section{overflow:auto;padding:4px 24px;touch-action:pan-y}#nv h3{margin:12px 0 4px;color:#ffd35a}#nv ul{margin:0;padding-left:22px}
+#nv button{margin:12px auto;padding:9px 30px;font:bold 1.1em Georgia,serif;color:#fff0c4;background:#5a3c1a;border:2px solid #d8b25c;border-radius:12px;cursor:pointer}
+</style>
+<script>
+(()=>{
+// NOTA PARA CLAUDE (novedades): en CADA versión nueva actualiza NOVEDADES con los cambios, en lenguaje de jugador.
+const NOVEDADES=[
+ ['🔧 Correcciones',['Un amigo que cierra el juego o lo deja en segundo plano ya no aparece en línea.']],
+ ['👥 Amigos',['Nueva ventana de amigos en el menú principal y en partida.','Cada jugador tiene su código de amigo para compartir.','Puedes agregar a tu último rival en línea.','Mira quién está en línea o en partida e invítalo a jugar.']],
+ ['⚔️ Partida',['El turno ahora dura 2 minutos.','La ventana de ronda ya no tapa al rival ni sus avisos.','El botón de pausa se movió para dar lugar al de amigos.']],
+ ['⬇️ Actualizaciones',['El aviso aparece en la esquina izquierda.','Con «Más tarde» queda un botón de descarga para actualizar cuando quieras.','Esta ventana de novedades, que puedes reabrir con el botón 📄 del menú.']]];
+const v=document.createElement('div');v.id='nv';v.hidden=true;
+v.innerHTML='<div role="dialog"><h2>¿Qué hay de nuevo?</h2><section></section><button>Entendido</button></div>';
+v.querySelector('section').innerHTML='<p>Versión '+window.CB_V+'</p>'+NOVEDADES.map(([t,l])=>'<h3>'+t+'</h3><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');
+document.body.append(v);
+const b=document.createElement('button');b.id='nv-b';b.textContent='📄';b.title=b.ariaLabel='¿Qué hay de nuevo?';b.onclick=()=>v.hidden=false;
+document.getElementById('inicio').append(b);
+const cierra=()=>{v.hidden=true;try{localStorage.setItem('cardbound-novedades',window.CB_V)}catch(e){}};
+v.querySelector('button').onclick=cierra;
+window.cierraNovedades=()=>!v.hidden&&(cierra(),true);
+// primera vez en esta versión: se muestra cuando termina la pantalla de carga
+let visto=null;try{visto=localStorage.getItem('cardbound-novedades')}catch(e){}
+if(visto!==window.CB_V){const t=setInterval(()=>{if(!document.getElementById('carga')){clearInterval(t);v.hidden=false}},200)}
 })();
 </script>
 <style>
@@ -2188,8 +2226,15 @@ function firmaValida(texto,sig){let b=BigInt('0x'+Array.from(atob(sig),c=>c.char
  const fin='003031300d060960864801650304020105000420'+sha256(new TextEncoder().encode(texto)),len=Math.ceil(N.toString(16).length/2)*2;
  return r.toString(16).padStart(len,'0')==='0001'+'f'.repeat(len-4-fin.length)+fin}
 /*FINPURO*/
-function aviso(texto,botones){document.getElementById('cb-upd')?.remove();const d=document.createElement('div');d.id='cb-upd';
- d.style.cssText='position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:999;background:#14101c;color:#fff;border:2px solid #c9a227;border-radius:1vw;padding:2vh 2vw;font:2vw sans-serif;display:flex;gap:1.5vw;align-items:center;white-space:nowrap';
+function quitaMini(){document.getElementById('cb-upd-mini')?.remove()}
+// «Más tarde» deja un botón de descarga con «!» que vuelve a abrir el aviso
+function mini(i){quitaMini();const b=document.createElement('button');b.id='cb-upd-mini';b.title=b.ariaLabel='Actualización disponible';
+ b.style.cssText='position:fixed;left:2vw;bottom:4vh;z-index:999;width:max(48px,4.5vw);height:max(48px,4.5vw);border-radius:50%;border:2px solid #c9a227;background:#14101c;color:#fff;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center';
+ b.innerHTML='<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg><span style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#e0352b;font:bold 16px/22px sans-serif">!</span>';
+ b.onclick=()=>ofrece(i);document.body.append(b)}
+function ofrece(i){aviso('Hay una versión nueva: '+i.v,[['Actualizar',()=>instalar(i)],['Más tarde',()=>mini(i)]])}
+function aviso(texto,botones){quitaMini();document.getElementById('cb-upd')?.remove();const d=document.createElement('div');d.id='cb-upd';
+ d.style.cssText='position:fixed;left:2vw;bottom:4vh;z-index:999;background:#14101c;color:#fff;border:2px solid #c9a227;border-radius:1vw;padding:2vh 2vw;font:2vw sans-serif;display:flex;gap:1.5vw;align-items:center;white-space:nowrap';
  const t=document.createElement('span');t.textContent=texto;d.append(t);
  for(const [n,f] of botones){const b=document.createElement('button');b.textContent=n;b.style.cssText='font:inherit;padding:1vh 1.5vw';b.onclick=()=>{d.remove();f&&f()};d.append(b)}
  document.body.append(d)}
@@ -2200,9 +2245,9 @@ async function instalar(i){try{aviso('Descargando versión '+i.v+'…',[]);
  await cbBD('readwrite',o=>o.put(new TextDecoder().decode(datos),'juego'));
  L.setItem('cardbound-upd',i.v);L.removeItem('cardbound-upd-intentos');L.removeItem('cardbound-upd-mala');
  aviso('Versión '+i.v+' lista.',[['Reiniciar',()=>location.reload()]]);
-}catch(e){aviso('No se pudo actualizar: '+e.message,[['Cerrar']])}}
+}catch(e){aviso('No se pudo actualizar: '+e.message,[['Cerrar',()=>mini(i)]])}}
 setTimeout(async()=>{try{const i=await(await bajar('version.json')).json();
- if(num(i.v)>num(window.CB_V)&&i.v!==L.getItem('cardbound-upd-mala'))aviso('Hay una versión nueva: '+i.v,[['Actualizar',()=>instalar(i)],['Más tarde']]);
+ if(num(i.v)>num(window.CB_V)&&i.v!==L.getItem('cardbound-upd-mala'))ofrece(i);
 }catch(e){}},2500);
 })();
 </script>
