@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <script>
-window.CB_V='4.3.2';
+window.CB_V='4.3.5';
 /* NOTA PARA CLAUDE (numeración de versiones, formato X.Y.Z): en cada versión nueva se suma 1 SOLO al último número, hasta 9.
    Después del 9, el número del centro sube 1 y el último vuelve a empezar en 0 (4.2.9 → 4.3.0 → 4.3.1). El primero no se cambia. */
 /* NOTA PARA CLAUDE (actualizaciones): la versión se cambia SOLO en window.CB_V. Se publica en github.com/TuMama3000/cardbound-updates (rama main):
@@ -1775,7 +1775,7 @@ const rm=render;render=function(){rm();if(pick)abierta=false;mano()};
 #stage .mana small{display:none}
 #stage .mazo-hud{position:absolute;width:108px;height:152px;padding:0;border:3px solid #8a3a99;border-radius:9px;background:var(--dorso) center/cover;box-shadow:4px 0 0 #2a0a35,8px 0 0 #14051a;z-index:1;cursor:pointer}
 #stage .mazo-hud[hidden],#stage #q-mazo[hidden]{display:none}
-#stage #dP{left:196px;bottom:-23px}#stage #dE{right:236px;top:-23px;rotate:180deg}
+#stage #dP{left:196px;bottom:-23px}#stage #dE{right:330px;top:-23px;rotate:180deg}
 #stage #top #pz.boton{width:auto;min-height:0;padding:11px 24px;font:bold 24px/1.2 Georgia,serif}
 .mz-vuela{position:absolute;width:108px;height:152px;border:3px solid #8a3a99;border-radius:9px;background:var(--dorso) center/cover;z-index:40;pointer-events:none}
 #q-mazo{position:absolute;width:540px;max-height:520px;overflow:auto;z-index:37;background:#3b2710f7;border:3px solid #d8b25c;border-radius:14px;color:#fff0c4;padding:0 12px 10px;font-size:17px;line-height:1.2;touch-action:pan-y}
@@ -2059,6 +2059,28 @@ window.ajustaCartas=()=>{memo.clear();for(const c of document.querySelectorAll('
 .am-b.hay{box-shadow:0 0 0 4px #ff5a4d}
 #am-inv{position:absolute;left:50%;top:40px;translate:-50% 0;z-index:59;background:#140c24;border:3px solid #e8c56a;border-radius:14px;padding:10px 24px 16px;color:#fff;font:22px 'Segoe UI',sans-serif;text-align:center}
 #am-fin{position:absolute;right:40px;top:615px;z-index:30;width:auto}#stage #am-fin[hidden]{display:none}
+/* presentación y chat */
+#am-win header{background:linear-gradient(#4a3578,#24163f);border-radius:15px 0 0 0;font-family:Georgia,serif;color:#ffd35a}
+#am-body{display:flex;flex-direction:column;padding:12px 14px}
+#am-home{overflow:auto;flex:1;min-height:0;touch-action:pan-y}#am-chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}#am-chat[hidden],#am-home[hidden]{display:none}
+.am-caja{border:2px solid #d8b25c;border-radius:12px;padding:8px;background:#4a301555}.am-caja small{display:block;opacity:.8}#am-yo{margin-right:8px}
+.am-add{display:flex;gap:6px;margin-top:10px}#am-body .am-add input{flex:1;min-width:0;width:auto;margin:0;padding:9px;font-size:17px;border:2px solid #d8b25c;border-radius:10px}#am-txt{text-align:left;text-transform:none}
+#am-lista h4{margin:12px 0 6px;text-align:left;color:#ffd35a;font:bold 17px Georgia,serif;border-bottom:1px solid #e8c56a55}
+#am-lista .am-fila{border:2px solid #e8c56a66}.am-fila p{margin:0!important}
+.am-cara{display:inline-block;flex:none;width:52px;height:52px;border-radius:50%;border:3px solid #d8b25c;overflow:hidden;background:#3b2710}
+.am-cara .art{display:block;width:100%;height:100%;line-height:52px;text-align:center;border-radius:50%}.am-cara.on{border-color:#5dff8f}.am-cara.juega{border-color:#ffa53b}.am-cara.off{border-color:#777;filter:grayscale(.6)}
+#am-cab{display:flex;align-items:center;gap:10px;text-align:left}#am-cab b{font-size:20px}#am-cab small{margin-left:auto;opacity:.8}#am-cab>#am-quien{display:flex;flex:1;align-items:center;gap:10px}
+#am-msgs{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:6px;border:2px solid #e8c56a55;border-radius:12px;padding:8px}
+.am-m{align-self:flex-start;max-width:85%;padding:6px 10px;border-radius:12px;background:#35285a;text-align:left;overflow-wrap:anywhere;user-select:text}.am-m.yo{align-self:flex-end;background:#6b4a1c}.am-m i{font-size:12px;opacity:.7}
+/* actualizaciones: dentro del lienzo, solo en el menú, con el diseño de las demás ventanas */
+#stage #cb-upd-mini{position:absolute;left:14px;bottom:14px;z-index:57}
+#stage #cb-upd-mini svg{vertical-align:middle}
+#cb-upd{position:absolute;left:14px;bottom:14px;z-index:57;max-width:620px;box-sizing:border-box;padding:16px 20px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;background:#140c24f7;border:3px solid #e8c56a;border-radius:18px;color:#fff;font:20px/1.4 'Segoe UI',system-ui,sans-serif;text-align:center}
+#cb-upd span{flex-basis:100%}
+#stage #cb-upd .boton{width:auto;min-width:130px;margin:0;padding:9px 20px;font-size:18px}
+#stage:has(>#inicio[hidden])>:is(#cb-upd,#cb-upd-mini),#stage:has(>#inicio:is([data-p=mazos],[data-p=editor]))>#cb-upd-mini{display:none}
+#am-globo{position:absolute;left:50%;top:90px;translate:-50% 0;z-index:59;max-width:600px;background:#140c24;border:2px solid #e8c56a;border-radius:12px;padding:9px 18px;color:#fff;font:19px 'Segoe UI',sans-serif;cursor:pointer}
+.mz .art.av,.iconos .art.av,.icono .art.av,#actual .art.av{box-sizing:border-box;border:3px solid #d8b25c}
 </style>
 <script>
 (()=>{
@@ -2083,7 +2105,11 @@ let yo=lee('codigo');if(!FORMA.test(yo||'')){yo='GM-'+azar(8);guardar('codigo',y
 window.miCodigo=yo;
 let amigos={};try{amigos=JSON.parse(lee('amigos'))||{}}catch(e){}
 const salva=()=>guardar('amigos',JSON.stringify(amigos)),visto={},jugando={};
-let ws=null,lista=false,ultimo=null,aviso='';
+let ws=null,lista=false,ultimo=null,aviso='',abierto='';
+let chats={},nuevos={};try{chats=JSON.parse(lee('chats'))||{};nuevos=JSON.parse(lee('nuevos'))||{}}catch(e){}
+const salvaChat=()=>{guardar('chats',JSON.stringify(chats));guardar('nuevos',JSON.stringify(nuevos))};
+const borra=c=>{delete amigos[c];delete chats[c];delete nuevos[c];if(abierto==c)abierto='';salva();salvaChat()};
+const anota=(c,m)=>{(chats[c]=chats[c]||[]).push(m);chats[c]=chats[c].slice(-50);salvaChat()};
 const enPartida=()=>!!(P&&E&&round>0&&!over&&el('inicio').hidden);
 const limpio=n=>String(n||'Jugador').replace(/[<>&]/g,'').slice(0,16);
 function manda(a,m){if(lista&&ws.readyState==1)ws.send(paquete(48,[...str('genmetsu/amigos/'+a),...utf(JSON.stringify({...m,de:yo,n:miNombre(),i:cuenta.icono}))]))}
@@ -2100,7 +2126,11 @@ function llego(m){const c=m.de;if(!FORMA.test(c)||c==yo)return;let a=amigos[c];
  if(m.k=='sol'){if(a&&a.est!='rec'){datos('ok');visto[c]=Date.now();manda(c,{k:'ok'})}else if(a||Object.keys(amigos).length<50)datos('rec')}
  else if(!a)return;
  else if(m.k=='ok'&&a.est!='rec'){datos('ok');visto[c]=Date.now()}
- else if(m.k=='no'){delete amigos[c];salva()}
+ else if(m.k=='no')borra(c);
+ else if(m.k=='msg'&&a.est=='ok'){const t=String(m.t||'').slice(0,200),id=String(m.id||'');if(!t)return;visto[c]=Date.now();
+  if(!(chats[c]||[]).some(x=>!x.yo&&x.id==id)){anota(c,{t,id});if(abierto==c&&!win.hidden&&!document.hidden)pintaChat();else{nuevos[c]=(nuevos[c]||0)+1;salvaChat();globo(c,limpio(m.n),t)}}
+  manda(c,{k:'rec',id})}
+ else if(m.k=='rec'){const x=(chats[c]||[]).find(x=>x.yo&&x.id==m.id);if(x){x.ok=1;salvaChat();if(abierto==c)pintaChat()}}
  else if(m.k=='p'&&a.est=='ok'){datos('ok');visto[c]=Date.now();jugando[c]=!!m.j;if(!m.r&&!document.hidden)manda(c,{k:'p',r:1,j:enPartida()})}
  else if(m.k=='off'){visto[c]=0}
  else if(m.k=='inv'&&a.est=='ok'&&/^[A-Z2-9]{6}$/.test(m.sala))invitacion(limpio(m.n),m.sala);
@@ -2115,25 +2145,46 @@ function invitacion(nombre,codigo){el('am-inv')?.remove();const d=document.creat
  d.append(Object.assign(document.createElement('p'),{textContent:nombre+' te invita a jugar'}),btn('Unirse',()=>{if(enPartida()){d.firstChild.textContent='Termina tu partida para unirte';return}d.remove();sala(false,codigo)}),btn('Ignorar',()=>d.remove()));
  st.append(d);setTimeout(()=>d.remove(),60000)}
 function btn(t,f,off){const b=document.createElement('button');b.className='am-x';b.textContent=t;b.disabled=!!off;b.onclick=f;return b}
-body.innerHTML='<p>Tu código<br><b id="am-yo"></b></p><button class="am-x" id="am-copia">Copiar</button><p><input id="am-cod" maxlength="11" placeholder="GM-XXXXXXXX" enterkeyhint="done"><button class="am-x" id="am-add">Agregar</button></p><p id="am-msg"></p><div id="am-lista"></div>';
+body.innerHTML='<div id="am-home"><div class="am-caja"><small>Tu código de amigo</small><div><b id="am-yo"></b><button class="am-x" id="am-copia">Copiar</button></div></div><div class="am-add"><input id="am-cod" maxlength="11" placeholder="GM-XXXXXXXX" enterkeyhint="done"><button class="am-x" id="am-add">Agregar</button></div><p id="am-msg"></p><div id="am-lista"></div></div><div id="am-chat" hidden><div id="am-cab"><button class="am-x" id="am-atras">‹</button><span id="am-quien"></span></div><div id="am-msgs"></div><div class="am-add"><input id="am-txt" maxlength="200" autocomplete="off" enterkeyhint="send"><button class="am-x" id="am-env">Enviar</button></div></div>';
 el('am-yo').textContent=yo;
 el('am-copia').onclick=()=>navigator.clipboard?.writeText(yo).then(()=>el('am-msg').textContent='Código copiado.',()=>el('am-msg').textContent='Mantén presionado el código para copiarlo.');
 el('am-add').onclick=()=>{el('am-msg').textContent=agrega(el('am-cod').value.trim().toUpperCase());pinta()};
 let firma='';
+const en=c=>Date.now()-(visto[c]||0)<40000;
+const estadoDe=c=>!en(c)?'Desconectado':jugando[c]?'En partida':'En línea';
+const cara=(c,a)=>{const d=document.createElement('span');d.className='am-cara '+(!en(c)?'off':jugando[c]?'juega':'on');d.innerHTML=avatar(a.i);return d};
+function pintaChat(){const a=amigos[abierto];if(!a)return;
+ el('am-quien').replaceChildren(cara(abierto,a),Object.assign(document.createElement('b'),{textContent:a.n}),Object.assign(document.createElement('small'),{textContent:estadoDe(abierto)}));
+ const m=el('am-msgs');m.replaceChildren();
+ for(const x of chats[abierto]||[]){const d=document.createElement('div');d.className='am-m'+(x.yo?' yo':'');d.textContent=x.t;if(x.yo)d.append(Object.assign(document.createElement('i'),{textContent:x.ok?' ✓':' …'}));m.append(d)}
+ if(!m.childElementCount)m.textContent='Escribe el primer mensaje.';
+ m.scrollTop=m.scrollHeight;
+ const on=en(abierto)&&lista;el('am-env').disabled=!on;el('am-txt').placeholder=on?'Escribe un mensaje':'Tu amigo no está en línea'}
+function abreChat(c){abierto=c;win.hidden=false;delete nuevos[c];salvaChat();el('am-globo')?.remove();el('am-home').hidden=true;el('am-chat').hidden=false;pintaChat();pinta()}
+function cierraChat(){abierto='';el('am-chat').hidden=true;el('am-home').hidden=false;pinta()}
+function envia(){const i=el('am-txt'),t=i.value.trim();if(!t||!abierto||!en(abierto)||!lista)return;const id=azar(8);anota(abierto,{t,id,yo:1});manda(abierto,{k:'msg',t,id});i.value='';pintaChat()}
+el('am-atras').onclick=cierraChat;el('am-env').onclick=envia;
+el('am-txt').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();envia()}};
+const atras0=window.cierraAmigos;window.cierraAmigos=()=>!win.hidden&&abierto?(cierraChat(),true):atras0();
+function globo(c,nombre,t){el('am-globo')?.remove();const d=document.createElement('button');d.id='am-globo';d.textContent='💬 '+nombre+': '+(t.length>40?t.slice(0,40)+'…':t);d.onclick=()=>abreChat(c);st.append(d);setTimeout(()=>d.remove(),5000)}
 function pinta(){
- const hay=Object.values(amigos).some(a=>a.est=='rec');for(const id of['am-juego','am-menu'])el(id).classList.toggle('hay',hay);
- const en=c=>Date.now()-(visto[c]||0)<40000,ocupado=enPartida()||!!(NET&&!NET.jugando);
- const f=JSON.stringify([amigos,Object.keys(amigos).map(c=>[en(c),jugando[c]]),ocupado,ultimo,lista]);if(f==firma)return;firma=f;
+ if(abierto&&!amigos[abierto])cierraChat();
+ if(abierto&&!win.hidden&&!document.hidden&&nuevos[abierto]){delete nuevos[abierto];salvaChat();pintaChat()}
+ const hay=Object.values(amigos).some(a=>a.est=='rec')||Object.keys(nuevos).length>0;for(const id of['am-juego','am-menu'])el(id).classList.toggle('hay',hay);
+ const ocupado=enPartida()||!!(NET&&!NET.jugando);
+ const f=JSON.stringify([amigos,nuevos,Object.keys(amigos).map(c=>[en(c),jugando[c]]),ocupado,ultimo,lista]);if(f==firma)return;firma=f;
+ if(abierto)pintaChat();
  const l=el('am-lista');l.replaceChildren();
- const fila=(c,a,estado,...bs)=>{const d=document.createElement('div');d.className='am-fila';d.innerHTML=avatar(a.i)+'<div><b></b><small></small></div>';d.querySelector('b').textContent=a.n;d.querySelector('small').textContent=estado;const x=document.createElement('p');x.append(...bs);d.append(x);l.append(d)};
- const quita=c=>()=>{manda(c,{k:'no'});delete amigos[c];salva();pinta()};
+ const titulo=t=>l.append(Object.assign(document.createElement('h4'),{textContent:t}));
+ const fila=(c,a,estado,...bs)=>{const d=document.createElement('div');d.className='am-fila';d.append(cara(c,a));const n=document.createElement('div');n.append(Object.assign(document.createElement('b'),{textContent:a.n}),Object.assign(document.createElement('small'),{textContent:estado}));const x=document.createElement('p');x.append(...bs);d.append(n,x);l.append(d)};
+ const quita=c=>()=>{manda(c,{k:'no'});borra(c);pinta()};
  if(!lista)l.append('Conectando…');
- if(ultimo&&!amigos[ultimo.c])fila(ultimo.c,{n:ultimo.n,i:ultimo.i},'Último rival',btn('Agregar amigo',()=>{el('am-msg').textContent=agrega(ultimo.c,ultimo.n,ultimo.i);pinta()}));
- for(const[c,a]of Object.entries(amigos).sort((x,y)=>en(y[0])-en(x[0]))){
-  if(a.est=='rec')fila(c,a,'Quiere ser tu amigo',btn('Aceptar',()=>{agrega(c,a.n,a.i);pinta()}),btn('Rechazar',quita(c)));
-  else if(a.est=='env')fila(c,a,'Solicitud pendiente',btn('Cancelar',quita(c)));
-  else{const b=btn('Quitar',()=>{if(b.textContent=='¿Seguro?')quita(c)();else b.textContent='¿Seguro?'});
-   fila(c,a,!en(c)?'Desconectado':jugando[c]?'🟠 En partida':'🟢 En línea',btn('Invitar a jugar',()=>{const s=azar(6);sala(true,s);manda(c,{k:'inv',sala:s})},!en(c)||jugando[c]||ocupado),b)}}
+ if(ultimo&&!amigos[ultimo.c]){titulo('Último rival');fila(ultimo.c,{n:ultimo.n,i:ultimo.i},'Jugaron en línea',btn('Agregar amigo',()=>{el('am-msg').textContent=agrega(ultimo.c,ultimo.n,ultimo.i);pinta()}))}
+ const todos=Object.entries(amigos).sort((x,y)=>en(y[0])-en(x[0])),de=e=>todos.filter(([,a])=>a.est==e);
+ if(de('rec').length){titulo('Solicitudes');for(const[c,a]of de('rec'))fila(c,a,'Quiere ser tu amigo',btn('Aceptar',()=>{agrega(c,a.n,a.i);pinta()}),btn('Rechazar',quita(c)))}
+ if(de('ok').length){titulo('Amigos ('+de('ok').length+')');for(const[c,a]of de('ok')){const q=btn('🗑',()=>{if(q.textContent=='¿Quitar?')quita(c)();else q.textContent='¿Quitar?'});
+  fila(c,a,estadoDe(c),btn('💬 Chat'+(nuevos[c]?' ('+nuevos[c]+')':''),()=>abreChat(c)),btn('Invitar',()=>{const s=azar(6);sala(true,s);manda(c,{k:'inv',sala:s})},!en(c)||jugando[c]||ocupado),q)}}
+ if(de('env').length){titulo('Pendientes');for(const[c,a]of de('env'))fila(c,a,'Solicitud enviada',btn('Cancelar',quita(c)))}
  if(!l.childElementCount)l.append('Todavía no tienes amigos agregados.')}
 const fin=document.createElement('button');fin.id='am-fin';fin.className='boton';fin.textContent='Agregar amigo';fin.hidden=true;st.append(fin);
 fin.onclick=()=>{agrega(ultimo.c,ultimo.n,ultimo.i);win.hidden=false;pinta()};
@@ -2160,7 +2211,9 @@ setInterval(latido,15000);conecta();pinta();
 (()=>{
 // NOTA PARA CLAUDE (novedades): en CADA versión nueva actualiza NOVEDADES con los cambios, en lenguaje de jugador.
 const NOVEDADES=[
- ['🔧 Correcciones',['Un amigo que cierra el juego o lo deja en segundo plano ya no aparece en línea.']],
+ ['⬇️ Botón de actualizaciones',['El botón de descarga está en la esquina del menú: tócalo para buscar versiones nuevas. No aparece en partida.']],
+ ['💬 Chat y presentación',['Chatea con tus amigos en línea desde el menú o en plena partida.','La ventana de amigos se ve más ordenada.','Los iconos de amigos y mazos ahora tienen borde.']],
+ ['🔧 Correcciones',['El mazo del rival ya no tapa el botón de pausa.','Un amigo que cierra el juego o lo deja en segundo plano ya no aparece en línea.']],
  ['👥 Amigos',['Nueva ventana de amigos en el menú principal y en partida.','Cada jugador tiene su código de amigo para compartir.','Puedes agregar a tu último rival en línea.','Mira quién está en línea o en partida e invítalo a jugar.']],
  ['⚔️ Partida',['El turno ahora dura 2 minutos.','La ventana de ronda ya no tapa al rival ni sus avisos.','El botón de pausa se movió para dar lugar al de amigos.']],
  ['⬇️ Actualizaciones',['El aviso aparece en la esquina izquierda.','Con «Más tarde» queda un botón de descarga para actualizar cuando quieras.','Esta ventana de novedades, que puedes reabrir con el botón 📄 del menú.']]];
@@ -2227,25 +2280,32 @@ function firmaValida(texto,sig){let b=BigInt('0x'+Array.from(atob(sig),c=>c.char
  return r.toString(16).padStart(len,'0')==='0001'+'f'.repeat(len-4-fin.length)+fin}
 /*FINPURO*/
 function quitaMini(){document.getElementById('cb-upd-mini')?.remove()}
-// «Más tarde» deja un botón de descarga con «!» que vuelve a abrir el aviso
-function mini(i){quitaMini();const b=document.createElement('button');b.id='cb-upd-mini';b.title=b.ariaLabel='Actualización disponible';
- b.style.cssText='position:fixed;left:2vw;bottom:4vh;z-index:999;width:max(48px,4.5vw);height:max(48px,4.5vw);border-radius:50%;border:2px solid #c9a227;background:#14101c;color:#fff;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center';
- b.innerHTML='<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg><span style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#e0352b;font:bold 16px/22px sans-serif">!</span>';
- b.onclick=()=>ofrece(i);document.body.append(b)}
-function ofrece(i){aviso('Hay una versión nueva: '+i.v,[['Actualizar',()=>instalar(i)],['Más tarde',()=>mini(i)]])}
+// Botón de descarga siempre visible (esquina inferior izquierda); con «!» si ya hay una versión nueva
+let pendiente=null,instalada=null;
+function mini(){quitaMini();if(document.getElementById('cb-upd'))return;const b=document.createElement('button');b.id='cb-upd-mini';b.title=b.ariaLabel='Actualizaciones';
+ b.className='am-b';
+ b.innerHTML='<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>'+(pendiente||instalada?'<span style="position:absolute;top:-4px;right:-4px;width:22px;height:22px;border-radius:50%;background:#e0352b;font:bold 14px/20px sans-serif">!</span>':'');
+ b.onclick=()=>instalada?lista():pendiente?ofrece(pendiente):aviso('¿Buscar actualizaciones?',[['Buscar',buscar],['No',null]]);document.getElementById('stage').append(b)}
+const enPartida=()=>!!(P&&E&&round>0&&!over&&document.getElementById('inicio').hidden);
+function lista(){aviso('Versión '+instalada+' lista.'+(enPartida()?' Reiniciar termina la partida.':''),[['Reiniciar',()=>location.reload()],['Más tarde',null]])}
+async function buscar(){aviso('Buscando actualizaciones…',[]);
+ try{const i=await(await bajar('version.json')).json();
+  if(num(i.v)>num(window.CB_V))ofrece(i);else aviso('No hay actualizaciones. Tienes la última versión ('+window.CB_V+').',[['Cerrar',null]]);
+ }catch(e){aviso('No se pudo buscar. Revisa tu conexión.',[['Cerrar',null]])}}
+function ofrece(i){pendiente=i;aviso('Hay una versión nueva: '+i.v,[['Actualizar',()=>instalar(i)],['Más tarde',null]])}
 function aviso(texto,botones){quitaMini();document.getElementById('cb-upd')?.remove();const d=document.createElement('div');d.id='cb-upd';
- d.style.cssText='position:fixed;left:2vw;bottom:4vh;z-index:999;background:#14101c;color:#fff;border:2px solid #c9a227;border-radius:1vw;padding:2vh 2vw;font:2vw sans-serif;display:flex;gap:1.5vw;align-items:center;white-space:nowrap';
  const t=document.createElement('span');t.textContent=texto;d.append(t);
- for(const [n,f] of botones){const b=document.createElement('button');b.textContent=n;b.style.cssText='font:inherit;padding:1vh 1.5vw';b.onclick=()=>{d.remove();f&&f()};d.append(b)}
- document.body.append(d)}
+ for(const [n,f] of botones){const b=document.createElement('button');b.textContent=n;b.className='boton chico';b.onclick=()=>{d.remove();f&&f();mini()};d.append(b)}
+ document.getElementById('stage').append(d)}
 async function bajar(a){const r=await fetch(BASE+a+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('respuesta '+r.status);return r}
 async function instalar(i){try{aviso('Descargando versión '+i.v+'…',[]);
  const datos=new Uint8Array(await(await bajar('juego.html')).arrayBuffer());
  if(datos.length!==i.bytes||!firmaValida(i.v+'\n'+sha256(datos),i.sig))throw Error('el archivo no coincide con la firma');
  await cbBD('readwrite',o=>o.put(new TextDecoder().decode(datos),'juego'));
  L.setItem('cardbound-upd',i.v);L.removeItem('cardbound-upd-intentos');L.removeItem('cardbound-upd-mala');
- aviso('Versión '+i.v+' lista.',[['Reiniciar',()=>location.reload()]]);
-}catch(e){aviso('No se pudo actualizar: '+e.message,[['Cerrar',()=>mini(i)]])}}
+ instalada=i.v;pendiente=null;lista();
+}catch(e){aviso('No se pudo actualizar: '+e.message,[['Cerrar',null]])}}
+mini();
 setTimeout(async()=>{try{const i=await(await bajar('version.json')).json();
  if(num(i.v)>num(window.CB_V)&&i.v!==L.getItem('cardbound-upd-mala'))ofrece(i);
 }catch(e){}},2500);
