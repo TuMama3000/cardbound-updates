@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <script>
-window.CB_V='4.4.0';
+window.CB_V='4.4.1';
 /* NOTA PARA CLAUDE (numeración de versiones, formato X.Y.Z): en cada versión nueva se suma 1 SOLO al último número, hasta 9.
    Después del 9, el número del centro sube 1 y el último vuelve a empezar en 0 (4.2.9 → 4.3.0 → 4.3.1). El primero no se cambia. */
 /* NOTA PARA CLAUDE (actualizaciones): la versión se cambia SOLO en window.CB_V. Se publica en github.com/TuMama3000/cardbound-updates (rama main):
@@ -1390,9 +1390,23 @@ const ELO={cpu:1000,online:1000},ELO_CPU=[800,1000,1200];
 for(const k in ELO){const v=leer('elo-'+k,1000);if(Number.isFinite(v))ELO[k]=Math.max(0,v)}
 let partida=null;
 function pintarElo(){$('elos').innerHTML=`ELO vs CPU: <b>${ELO.cpu}</b><br>ELO Online: <b>${ELO.online}</b>`;$('version').textContent='v'+VERSION}
+// ===== RECOLECTOR DE ESTADÍSTICAS =====
+// Al terminar una partida envía, sin datos del jugador: modo, si ganó, la ronda final y las cartas de su mazo.
+// Si no hay internet queda en cola y se envía después. La hoja de cálculo tiene su propia lista de cartas.
+// NOTA PARA CLAUDE: si agregas cartas, hay que añadirlas también a CARTAS en el script de la hoja (recolector.js).
+const RECOLECTOR='https://script.google.com/macros/s/AKfycbzOH5kKGiXXoBjs5P5js2hz2Umj04xGXSImC4FiZpJVyqKVAG9wS8vM12dekwA-fntmsg/exec';
+const colaStats=()=>{try{return JSON.parse(localStorage.getItem('cola-stats'))||[]}catch(e){return[]}},ponCola=l=>{try{localStorage.setItem('cola-stats',JSON.stringify(l.slice(-100)))}catch(e){}};
+let enviandoStats=false;
+async function enviarStats(){if(enviandoStats)return;enviandoStats=true;
+ try{let l;while((l=colaStats()).length){await fetch(RECOLECTOR,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(l[0])});ponCola(colaStats().slice(1))}}catch(e){}
+ enviandoStats=false}
+// no cuentan empates ni partidas cortadas antes de la ronda 3
+function anotarStats(modo,res){if(res==.5||round<3||DEV.on||!P||!P.list)return;ponCola([...colaStats(),{m:modo,g:res,r:round,c:[...new Set(P.list.map(c=>c.n))]}]);enviarStats()}
+addEventListener('online',enviarStats);setTimeout(enviarStats,4000);
 // res: 1 victoria, 0.5 empate, 0 derrota
 function puntuar(res){const p=partida;if(!p)return'';partida=null;const n=p.modo=='cpu'?'vs CPU':'Online';
  if(p.dev)return`ELO ${n} sin cambios (modo desarrollador)`;
+ anotarStats(p.modo,res);
  const a=ELO[p.modo];let d=Math.round(32*(res-1/(1+10**((p.rival-a)/400))));if(res==1)d=Math.max(1,d);if(res==0)d=Math.min(-1,d);
  ELO[p.modo]=Math.max(0,a+d);guardar('elo-'+p.modo,ELO[p.modo]);pintarElo();d=ELO[p.modo]-a;
  return`ELO ${n}: ${ELO[p.modo]} (${d<0?'':'+'}${d})`}
@@ -2351,6 +2365,7 @@ setInterval(latido,15000);conecta();pinta();
 (()=>{
 // NOTA PARA CLAUDE (novedades): en CADA versión nueva actualiza NOVEDADES con los cambios, en lenguaje de jugador.
 const NOVEDADES=[
+ ['Versión 4.4.1',['El juego ahora envía estadísticas anónimas al terminar cada partida (resultado, ronda y cartas del mazo) para equilibrar las cartas.']],
  ['Versión 4.4.0',['La CPU aprendió a jugar: usa mejor sus hechizos, sus ataques y sus bloqueos.','Cada dificultad juega distinto: Fácil es un principiante, Intermedio juega con sentido y Difícil planea combinaciones y busca el remate.']],
  ['Versión 4.3.9',['Cada rival de la CPU juega ahora su propio mazo, pensado para su personaje.','Ya no hay que elegir el set del rival: tócalo y empieza la partida.']],
  ['Versión 4.3.8',['Nuevo botón de chat para escribirle a tu rival en las partidas online.','Los botones del centro volvieron a su tamaño normal y «Volver» ya no queda fuera de la pantalla.','Arreglos para tablets.']],
