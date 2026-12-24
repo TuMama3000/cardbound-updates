@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <script>
-window.CB_V='4.3.8';
+window.CB_V='4.4.0';
 /* NOTA PARA CLAUDE (numeración de versiones, formato X.Y.Z): en cada versión nueva se suma 1 SOLO al último número, hasta 9.
    Después del 9, el número del centro sube 1 y el último vuelve a empezar en 0 (4.2.9 → 4.3.0 → 4.3.1). El primero no se cambia. */
 /* NOTA PARA CLAUDE (actualizaciones): la versión se cambia SOLO en window.CB_V. Se publica en github.com/TuMama3000/cardbound-updates (rama main):
@@ -283,7 +283,6 @@ body{max-width:none;margin:0;padding:0;background:#1d3a20}
 <section id="p-dificultad" hidden><h2>Elige la dificultad</h2><button class="boton" data-dif="0">Fácil</button><button class="boton" data-dif="1">Intermedio</button><button class="boton" data-dif="2">Difícil</button><button class="boton chico" data-ir="modo">Volver</button></section>
 <section id="p-mazos" class="full" hidden></section>
 <section id="p-editor" class="full" hidden></section>
-<section id="p-mazor" hidden><h2>Mazo del rival</h2><div id="rival-mazos"></div><button class="boton chico" data-ir="rival">Volver</button></section>
 <section id="p-rival" hidden><h2>Elige a tu rival</h2><div id="rivales"></div><button class="boton chico" data-ir="dificultad">Volver</button></section>
 </div>
 <div id="top"><button id="pz">⏸ Pausa</button></div>
@@ -731,6 +730,7 @@ function robar(s){const k=draw(s);if(k)vuelaRobo(s);if(k&&k.vine){s.h-=k.vine;de
 const bajas=s=>s.kr==round?Math.min(3,s.k):0;
 // objetivos de la IA para las cartas de robo; undefined = no es una de ellas
 function botRobo(s,c){const lleno=s.hand.length>6||s.d.length<4;
+ if(c.n=='Semillas viajeras'){const d=opp(s).d;return d.length&&d.reduce((t,k)=>t+(k.vine||0),0)<8?[]:null}
  if(c.n=='Conocimiento Prohibido'){const u=[...s.b].sort((a,b)=>a.a+a.h-b.a-b.h)[0];return!lleno&&u&&(u.h<=1||u.n=='Marioneta deshilachada')?[u]:null}
  if(c.n=='Ecos de los caídos')return!lleno&&(s.duelo==round||s.hand.length<=2)?[]:null;
  if(c.n=='Cofre del bosque')return!lleno&&bajas(s)?[]:null}
@@ -932,8 +932,8 @@ async function espina(de,s){const nx=node(s);if(!de||!nx)return;const[x,y]=cente
  await move(e,[{left:x+'px',top:y+'px',transform:r+' scale(.2)'},{left:x+'px',top:y+'px',transform:r+' scale(1.4)'}],350);
  await move(e,[{left:x+'px',top:y+'px',transform:r},{left:u+'px',top:v+'px',transform:r}],500);e.remove();
  s.h-=1;nx.querySelector('b').textContent=Math.max(0,s.h);nx.classList.toggle('bajo',s.h<=5);pop(nx,'-1')}
-function botBlocks(d){const free=d.b.filter(u=>!u.stun&&!u.nob&&![...blocks.values()].includes(u));for(const a of[...atk].sort((x,y)=>y.a-x.a)){if(blocks.has(a))continue;let b=free.find(u=>dmg(u,a)>=a.h&&dmg(a,u)<u.h)||free.find(u=>dmg(a,u)<u.h);if(!b&&(a.a>2||a.a>=d.h))b=weak({b:free});if(b){blocks.set(a,b);free.splice(free.indexOf(b),1)}}}
-function botRetos(s){const f=opp(s),n=nivel(s);if(!n)return;for(const a of atk){if(!a.ch||a.n=='Alex'||a.a>=f.h)continue;const u=f.b.filter(u=>!u.stun&&!u.nob&&u.a<=2&&![...blocks.values()].includes(u)&&dmg(a,u)>=u.h&&(n<2||dmg(u,a)<a.h)).sort((x,y)=>n==2?valor(y)-valor(x):0)[0];if(u){a.reto=u;blocks.set(a,u)}}}
+function botBlocks(d){const free=d.b.filter(u=>!u.stun&&!u.nob&&![...blocks.values()].includes(u));for(const a of[...atk].sort((x,y)=>y.a-x.a)){if(blocks.has(a)||a.stun)continue;let b=free.find(u=>dmg(u,a)>=a.h&&dmg(a,u)<u.h)||free.find(u=>dmg(a,u)<u.h);if(!b&&(a.a>2||a.a>=d.h))b=weak({b:free});if(b){blocks.set(a,b);free.splice(free.indexOf(b),1)}}}
+function botRetos(s){const f=opp(s),n=nivel(s);if(!n)return;if(n==2)return retar(s);for(const a of atk){if(!a.ch||a.n=='Alex'||a.a>=f.h)continue;const u=f.b.filter(u=>!u.stun&&!u.nob&&u.a<=2&&![...blocks.values()].includes(u)&&dmg(a,u)>=u.h&&(n<2||dmg(u,a)<a.h)).sort((x,y)=>n==2?valor(y)-valor(x):0)[0];if(u){a.reto=u;blocks.set(a,u)}}}
 // Objetivos útiles para la IA, o null si no conviene jugar la carta
 function aimBot(s,c){const x=botRobo(s,c);if(x!==undefined)return x;if(c.n=='Prisma elemental'||c.n=='Vendas del sepulcro'){const l=(c.n=='Prisma elemental'?s.b.filter(u=>PORT.includes(u.n)):opp(s).b.filter(u=>u.a<=3&&!u.stun)).sort((a,b)=>b.a-a.a);return l.length?[l[0]]:null}if(heroes2.some(x=>x.n==c.n&&x.v))return botSet2(s,c);const f=opp(s),tg=tgs(c,s),top=l=>[...l].sort((a,b)=>b.a-a.a)[0],fighting_=phase!='play';
  if(c.n=='Prueba de Carrine')return f.b.length>1||f.b.some(u=>u.h<=2)?[]:null;
@@ -1172,6 +1172,31 @@ const RIVALES={
   ['Una marioneta nueva para el elenco.','Baila para mí.'],['¿Real o ilusión? Adivina tarde.','Un truco pequeño. Sonríe.'],
   ['¡Se levanta el telón!','Tus hilos ya casi son míos.'],['¿Creías que me tocarías?','Choca contra mi espejismo.'],
   ['¡Mi máscara...! Cuidado con eso.','No... no te atrevas.'],['Qué bonito títere vas a ser.'],['¡No! ¡No quiero volver a los hilos!'])};
+// ===== MAZOS DE LA CPU =====
+// Cada rival juega su propio mazo, armado en torno a su carta. 40 cartas y máximo 3 copias, igual que el jugador.
+// NOTA PARA CLAUDE: si agregas un rival, dale aquí su mazo (y revisa que la IA sepa usar sus hechizos en aimBot/botRobo).
+const MAZOS_CPU={
+ // Kael: proteger y potenciar aliados; sus hechizos sobre ellos lo hacen crecer
+ Kael:['Pequeño gran corazón',{'Kael':3,'Árabas':3,'Patrullera de Alonia':3,'Owen':3,'Azurine':3,'Guardia':3,'Guerrero de Crestfall':3,'Enzo':2,
+  'Formación defensiva':3,'Eco del Genmetsu':3,'Luz del Genmetsu':3,'Magia restauradora':3,'Reflejo del Genmetsu':2,'Golpe de Árabas':3}],
+ // Johan: atacar junto a Kael y rematar con el Dúo Imparable
+ Johan:['Dúo heroico',{'Johan':3,'Kael':3,'Árabas':3,'Ruhn':3,'Markus':3,'Tigrejo':3,'Guardia':3,'Carrine':2,
+  'Dúo Imparable':3,'Munición llameante':3,'Llamarada de Arcanium':3,'Formación defensiva':3,'Golpe de Árabas':3,'Prueba de Carrine':2}],
+ // Dede: muchos hechizos de daño que se repiten con sus rayos
+ Dede:['Tormenta del prodigio',{'Dede':3,'Jokushi':3,'Aprendiz de Arcanium':3,'Marioneta deshilachada':3,'Guardia':3,'Guerrero de Crestfall':3,'Milysai':2,
+  'Munición llameante':3,'Raíces atrapantes':3,'Prueba de Carrine':3,'Golpe de Árabas':3,'Visión del Genmetsu':3,'Reflejo del Genmetsu':3,'Trampa de Milysai':2}],
+ // Alex: llenar el mazo rival de enredaderas y frenar a quien la bloquee
+ Alex:['Jardín encantado',{'Alex':3,'Vigía de Maderavieja':3,'Niade':3,'Árabas':3,'Patrullera de Alonia':3,'Guerrero de Crestfall':3,'Guardia':3,'Tigrejo':2,
+  'Semillas viajeras':3,'Raíces atrapantes':3,'Niebla de Niade':3,'Reflejo del Genmetsu':3,'Formación defensiva':3,'Cofre del bosque':2}],
+ // Sataki: duelos de tierra, retar y ganar cada choque
+ Sataki:['Camino de la espada',{'Sataki':3,'Árabas':3,'Guerrero de Crestfall':3,'Tigrejo':3,'Guardia':3,'Enzo':3,'Niade':2,'Saunsum':2,
+  'Golpe de Árabas':3,'Desafío de Árabas':3,'Formación defensiva':3,'Reflejo del Genmetsu':3,'Vendas del sepulcro':2,'Furia de Saunsum':2,'Cofre del bosque':2}],
+ // Carrine: hechizos de muchos elementos para adoptarlos y despertar
+ Carrine:['Clase magistral',{'Carrine':3,'Aprendiz de Arcanium':3,'Markus':3,'Patrullera de Alonia':3,'Guerrero de Crestfall':3,'Guardia':3,'Ruhn':2,'Marioneta deshilachada':2,
+  'Eco del Genmetsu':3,'Reflejo del Genmetsu':3,'Raíces atrapantes':3,'Formación defensiva':3,'Golpe de Árabas':2,'Prueba de Carrine':2,'Llamarada de Arcanium':2}],
+ // Jokushi: títeres que se sacrifican, rivales inmóviles y hechizos que pinchan
+ Jokushi:['Teatro de marionetas',{'Jokushi':3,'Sombra común':3,'Marioneta deshilachada':3,'Shun':3,'Julius':3,'Milysai':3,'Guardia':3,
+  'Ataque de los Títeres':3,'Conocimiento Prohibido':3,'Visión del Genmetsu':3,'Niebla de Niade':3,'Ecos de los caídos':3,'Vendas del sepulcro':2,'Trampa de Milysai':2}]};
 let rival='Kael',dif=1,nivelP=1,ritmo=1;
 const nivel=s=>s==E?dif:nivelP;
 const guardar=(k,v)=>{try{localStorage.setItem('cardbound-'+k,v)}catch(e){}},leer=(k,d)=>{try{const v=localStorage.getItem('cardbound-'+k);return v===null?d:+v}catch(e){return d}};
@@ -1182,7 +1207,9 @@ let AZAR=Math.random;
 function barajar(l){for(let i=l.length-1;i>0;i--){const j=AZAR()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l}
 // ===== MULLIGAN =====
 function cambiar(s,fuera){for(const c of fuera)s.hand.splice(s.hand.indexOf(c),1);for(let i=0;i<fuera.length;i++)draw(s);s.d.push(...fuera);barajar(s.d)}
-function botMulligan(s){const n=nivel(s);if(n)cambiar(s,s.hand.filter(c=>n==1?c.c>=5:c.c>3||!c.h))}
+// Fácil no cambia nada; Intermedio cambia lo caro; Difícil arma curva: unidades baratas, pocos hechizos y sin portadores repetidos
+function botMulligan(s){const n=nivel(s);if(!n)return;if(n==1)return cambiar(s,s.hand.filter(c=>c.c>=5));
+ const vistos=new Set;let hech=0;cambiar(s,s.hand.filter(c=>{if(c.c>3)return true;if(!c.h)return++hech>1;if(PORT.includes(c.n)){if(vistos.has(c.n))return true;vistos.add(c.n)}return false}))}
 function mulligan(){botMulligan(E);return new Promise(ok=>{const d=document.createElement('div'),fila=document.createElement('div'),b=document.createElement('button'),fuera=new Set;
  d.id='mull';fila.className='cartas';d.innerHTML='<h2>Mano inicial</h2><p>Toca las cartas que quieras cambiar. Mantenlas presionadas para verlas de cerca.</p>';
  const texto=()=>b.textContent=fuera.size?`Cambiar ${fuera.size}`:'Conservar mano';
@@ -1194,48 +1221,161 @@ function mulligan(){botMulligan(E);return new Promise(ok=>{const d=document.crea
   if(!d.isConnected)return;d.remove();render();ok()};d.append(fila,b);$('stage').append(d)})}
 // ===== DIFICULTAD DE LA CPU =====
 const CONDLG='Kael Johan Alex Dede Jokushi Shun Ruhn Milysai'.split(' '),valor=u=>u.c+(CONDLG.includes(u.n)?2:0),puedeAtacar=u=>(u.a>0||u.n=='Alex')&&u.na!=round&&!u.stun;
-function bloqueosFacil(d){const free=d.b.filter(u=>!u.stun&&!u.nob&&![...blocks.values()].includes(u));for(const a of atk){if(blocks.has(a)||!free.length||Math.random()>.4)continue;const b=pickR(free);blocks.set(a,b);free.splice(free.indexOf(b),1)}}
-function bloqueosDificil(d){const free=d.b.filter(u=>!u.stun&&!u.nob&&![...blocks.values()].includes(u)).sort((a,b)=>valor(a)-valor(b));
- for(const a of [...atk].sort((x,y)=>y.a-x.a)){if(blocks.has(a)||a.stun)continue;const vive=u=>u.sh||dmg(a,u)<u.h,mata=u=>!a.sh&&dmg(u,a)>=a.h;
-  let b=free.find(u=>mata(u)&&vive(u))||free.find(vive);if(!b&&(a.a>2||a.a>=d.h))b=free[0];if(b){blocks.set(a,b);free.splice(free.indexOf(b),1)}}}
-function atacantesDificil(s){const f=opp(s),l=s.b.filter(puedeAtacar),pasa=[...l].sort((a,b)=>b.a-a.a).slice(f.b.filter(u=>!u.stun&&!u.nob).length).reduce((n,u)=>n+u.a,0);
- if(pasa>=f.h)return{letal:true,l};return{letal:false,l:atacantesNormal(s,l)}}
+// ===== INTELIGENCIA DE LA CPU =====
+// Antes de decidir, la CPU prueba sus jugadas en una copia de la mesa. Nunca mira tu mano ni el orden de tu mazo.
+// Fácil: principiante (mucho azar, ataca y bloquea sin pensar). Intermedio: mira solo el efecto inmediato de cada jugada.
+// Difícil: combina hechizos con ataques, supone que respondes con tu mejor bloqueo y busca el remate.
+const GANA=1e5;
+let limite=Infinity; // tope de tiempo por decisión, para que un teléfono lento no se congele
+const apurado=()=>performance.now()>limite;
+function simular(fn){
+ const g={P,E,atk,blocks,golpeados,logs,AZAR,stack,vuelaRobo,sembrar,robar},m=new Map;
+ const cp=u=>{let x=m.get(u);if(!x){x={...u};if(u.vs)x.vs=[...u.vs];m.set(u,x)}return x};
+ const lado=x=>({...x,b:x.b.map(cp),hand:x.hand.map(cp),d:x.d.slice(),ev:{...x.ev}});
+ try{P=lado(g.P);E=lado(g.E);
+  const mm=o=>o==g.P?P:o==g.E?E:m.get(o)||o;
+  atk=g.atk.map(cp);blocks=new Map([...g.blocks].map(([a,b])=>[cp(a),cp(b)]));
+  for(const u of[...m.values()]){if(u.reto)u.reto=mm(u.reto);if(u.ar)u.ar=mm(u.ar)}
+  stack=g.stack.map(h=>({s:mm(h.s),c:{...h.c},t:h.t.map(mm)}));
+  golpeados=null;AZAR=Math.random;vuelaRobo=()=>{};
+  // en la simulación las enredaderas solo se cuentan y robar no toca las cartas reales
+  sembrar=(f,n)=>{f.vsim=(f.vsim||0)+n;return n};
+  robar=s=>{const k=s.d.pop();if(!k)s.h=0;else if(s.hand.length<maxMano(s))s.hand.push(k)};
+  return fn(mm)
+ }finally{({P,E,atk,blocks,golpeados,logs,AZAR,stack,vuelaRobo,sembrar,robar}=g)}}
+function limpiaSim(){for(const x of[P,E]){const caidos=x.b.filter(u=>u.h<=0);if(!caidos.length)continue;x.b=x.b.filter(u=>u.h>0);x.duelo=round;
+  const f=opp(x),n=caidos.filter(u=>!u.sacr).length;if(n){if(f.kr!=round){f.kr=round;f.k=0}f.k+=n}
+  for(const d of caidos){if(d.n=='Julius'&&!d.rev&&x.hand.length<maxMano(x))x.hand.push({...d,rev:1});
+   if(d.n=='Sombra común'){const j=on(x,'Jokushi');if(j){j.h++;j.m++}}
+   if(d.n=='Marioneta deshilachada'&&x.cast==round){const w=flojo(f);if(w)hurt(w,1)}
+   for(const u of x.b)if(u.n=='Shun'){u.h++;u.m++;if(u.lv)u.a++;else sumaP(u)}}}
+ atk=atk.filter(u=>u.h>0)}
+function combateSim(){if(!atk.length)return;
+ const own=P.b.includes(atk[0])?P:E,def=opp(own);
+ if(phase=='play')for(const u of atk)if(u.trampa){hurt(u,u.trampa.n?2:1);u.trampa=0}
+ onAttack(own,def);bloqueoMilysai();limpiaSim();
+ for(const a of atk){const b=blocks.get(a);if(a.h<=0||a.stun||b&&(b.h<=0||b.stun))continue;
+  if(b){if(b.n=='Guerrero de Crestfall')buff(b,0,1);const esc=b.sh&&b.esp,x=hurt(b,Math.max(0,dmg(a,b)-(b.red||0)));b.red=0;if(esc&&dmg(a,b)>0)hurt(a,1);const y=hurt(a,dmg(b,a));
+   for(const[u,v]of[[a,b],[b,a]]){if(u.n=='Saunsum'&&u.lv&&(u==a?y:x)>=0)hurt(v,1);if(u.n=='Guerrero de Crestfall'&&u==b&&u.h>0)heal(def,u,1)}
+   if(a.n=='Sataki'&&a.reto==b){distinto(a,b);if(a.lv&&b.h<=0){a.h++;a.m++}}}
+  else{def.h-=a.a;if(a.n=='Alex')sembrar(def,a.lv?3:2,own)}
+  if(a.h>0){if(a.ar){heal(own,a,1);distinto(a.ar,a)}for(const r of own.b)if(r.n=='Árabas'&&r.lv&&r.vr!=round){r.vr=round;buff(a,1,1)}}
+  if(def.h<=0)break}
+ limpiaSim();atk=[];blocks=new Map}
+function unidadSim(s,c){pay(s,c);c.m=c.h;s.b.push(c);if(c.fx)c.fx(s,opp(s),[],c);limpiaSim()}
+function efectoSim(s,c,t){const f=opp(s);onSpell(s,t,c);golpeados=[];c.fx(s,f,t,c);const hits=golpeados.filter(([u])=>f.b.includes(u));golpeados=null;carrine(s,t,c);
+ const rayo_=(u,n,nucleo)=>{const w=flojo(f);if(w){const antes=Math.max(0,w.h),x=hurt(w,n);sumaP(u,Math.min(x,antes))}else if(nucleo){f.h-=1;sumaP(u)}};
+ for(const j of s.b)if(j.n=='Jokushi'&&j.h>0&&!j.used){j.used=1;rayo_(j,j.lv?2:1,true)}
+ if(hits.length)for(const d of s.b)if(d.n=='Dede'&&d.h>0)rayo_(d,d.lv?2:1,d.lv);
+ limpiaSim()}
+function pilaSim(){for(const{s,c,t}of[...stack].reverse()){const l=t.filter(u=>u==P||u==E||u.h>0&&(P.b.includes(u)||E.b.includes(u)));if(t.length&&(!l.length||(c.tg=='ae'||c.n=='Ataque de los Títeres')&&l.length<2))continue;efectoSim(s,c,l)}stack=[]}
+// ---- qué tan buena es una mesa para el lado s ----
+const vidaV=h=>h*1.5-Math.max(0,8-h)**2*.25;
+function unidadV(u){
+ // lo que dura solo esta ronda (ataque y vida prestados, escudo) no cuenta como valor propio
+ const a=Math.max(0,u.a-(u.ta||0)),h=Math.max(.5,Math.min(u.h,(u.m||u.h)-(u.th||0))-(u.dot?1:0));
+ let v=1.5+a+h*.8;if(PORT.includes(u.n))v+=1.5;if(u.lv)v+=2.5;else if(NEED[u.n])v+=2*Math.min(1,(u.p||0)/NEED[u.n]);if(u.n=='Julius'&&!u.rev)v+=2;return v}
+function valorar(s){const f=opp(s);if(f.h<=0)return s.h<=0?0:GANA+s.h;if(s.h<=0)return-GANA+vidaV(-f.h);
+ const lado=x=>vidaV(x.h)+x.b.reduce((n,u)=>n+unidadV(u),0)+x.hand.length*1.6+x.sp*.25+x.m*.1-(x.vsim||0)*.7;
+ return lado(s)-lado(f)}
+// ---- bloqueos: búsqueda por atacante, conservando las mejores combinaciones ----
+function mejorBloqueo(d,ancho=8){
+ const fijos=[...blocks],libres=d.b.filter(u=>!u.stun&&!u.nob&&!fijos.some(p=>p[1]==u));
+ const nota=pares=>{const antes=blocks;blocks=new Map(pares);const v=simular(mm=>{const yo=mm(d);combateSim();return valorar(yo)});blocks=antes;return v};
+ let estados=[{pares:fijos,v:nota(fijos)}];
+ for(const a of[...atk].sort((x,y)=>y.a-x.a)){if(a.stun||blocks.has(a))continue;if(apurado())ancho=1;
+  const nuevos=[...estados];
+  for(const e of estados)for(const u of libres){if(e.pares.some(p=>p[1]==u))continue;const pares=[...e.pares,[a,u]];nuevos.push({pares,v:nota(pares)})}
+  estados=nuevos.sort((x,y)=>y.v-x.v).slice(0,ancho)}
+ return estados[0]}
+// ---- retos (Sataki, Alex): a quién obligar a bloquear ----
+function retar(s){const f=opp(s);for(const a of atk){if(!a.ch||a.stun||blocks.has(a))continue;
+  const l=f.b.filter(u=>!u.stun&&!u.nob&&(a.n=='Alex'||u.a<=2)&&![...blocks.values()].includes(u)&&(a.sh||dmg(u,a)<a.h)&&dmg(a,u)>=u.h);
+  // Alex prefiere golpear el Núcleo: solo reta si elimina a una unidad que vale la pena
+  const u=l.filter(u=>a.n!='Alex'||unidadV(u)>=7).sort((x,y)=>unidadV(y)-unidadV(x))[0];if(u){a.reto=u;blocks.set(a,u)}}}
+// ---- ataque: prueba cada grupo posible contra el mejor bloqueo ----
+function mejorAtaque(s){
+ const l=s.b.filter(puedeAtacar),base=simular(mm=>{const yo=mm(s);atk=[];return valorar(yo)});let top={l:[],v:base};
+ const grupos=[];for(let m=1;m<1<<l.length;m++)grupos.push(l.filter((u,i)=>m>>i&1));
+ grupos.sort((a,b)=>b.length-a.length); // primero el ataque total, por si se acaba el tiempo
+ for(const g of grupos){const v=simular(mm=>{const yo=mm(s);atk=g.map(mm);blocks=new Map;retar(yo);blocks=new Map(mejorBloqueo(opp(yo),apurado()?1:5).pares);combateSim();return valorar(yo)});
+  // a igualdad casi total, mejor atacar: presiona y hace progresar a los portadores
+  if(v>top.v-(top.l.length?0:.05)&&(v!=top.v||!top.l.length))top={l:g,v};
+  if(v>=GANA||apurado())break}
+ return{...top,gana:top.v-base}}
+// ---- objetivos posibles de un hechizo ----
+function tuplas(s,c){const f=opp(s);let tg=tgs(c,s);if(!tg)return[[]];
+ if(tg.startsWith('aa')&&s.b.length<2)tg=tg.slice(1);
+ let l=[[]];for(const k of tg){const op=k=='a'?s.b:k=='e'?f.b:k=='x'?[...s.b,s]:[...f.b,f];
+  l=l.flatMap(t=>op.filter(u=>!t.includes(u)&&(u==P||u==E||u.h>0&&valido(c,u))).map(u=>[...t,u]))}
+ // dos aliados en cualquier orden da lo mismo, salvo cuando el primero recibe algo especial
+ return tg=='aa'&&!port(s,'tierra')?l.filter((t,i)=>l.findIndex(o=>o.every(u=>t.includes(u)))==i):l}
+// todas las formas útiles de usar un hechizo ahora, con cuánto mejora la mesa cada una
+function jugadasHechizo(s){const vistos=new Set,out=[];if(stack.some(x=>x.s==s))return out;
+ const fin=yo=>{pilaSim();combateSim();return valorar(yo)};
+ const base=simular(mm=>fin(mm(s)));
+ for(const c of s.hand){if(c.h||vistos.has(c.n)||!legal(s,c))continue;vistos.add(c.n);
+  for(const t of tuplas(s,c)){const v=simular(mm=>{const yo=mm(s),k=mm(c),obj=t.map(mm);pay(yo,k);efectoSim(yo,k,obj);return fin(yo)});out.push({c,t,d:v-base});if(apurado())return out}}
+ return out}
+// Difícil: ¿este hechizo abre un ataque mejor?
+function conAtaque(s,jugadas,actual){let n=0;
+ for(const j of[...jugadas].sort((a,b)=>b.d-a.d)){if(n++>=8||apurado())break;
+  const v=simular(mm=>{const yo=mm(s),k=mm(j.c),obj=j.t.map(mm);pay(yo,k);efectoSim(yo,k,obj);return mejorAtaque(yo).v});
+  j.plan=v-actual;if(v>=GANA)j.d=GANA;else j.d=Math.max(j.d,j.plan)}
+ return jugadas}
+const elegirJugada=(l,min)=>l.filter(j=>j.d>min).sort((a,b)=>b.d-a.d||a.c.c-b.c.c)[0];
+// la mejor combinación de unidades para el maná disponible (devuelve la que conviene bajar primero)
+function mejorUnidad(s){const l=s.hand.filter(c=>c.h&&legal(s,c)),hueco=maxCampo(s)-s.b.length;if(!l.length)return;
+ const base=simular(mm=>valorar(mm(s))),val=new Map(l.map(c=>[c,simular(mm=>{const yo=mm(s);unidadSim(yo,mm(c));return valorar(yo)})-base+c.c*1.5]));
+ let top=[],pts=0;
+ for(let m=1;m<1<<l.length;m++){const g=l.filter((c,i)=>m>>i&1),coste=g.reduce((n,c)=>n+c.c,0),unicos=g.filter(c=>PORT.includes(c.n)).map(c=>c.n);
+  if(coste>s.m||g.length>hueco||new Set(unicos).size<unicos.length)continue;const v=g.reduce((n,c)=>n+val.get(c),0);if(v>pts){pts=v;top=g}}
+ return top.sort((a,b)=>val.get(b)-val.get(a))[0]}
+// ---- bloqueos de cada dificultad ----
+function bloqueosFacil(d){if(d.visto==blocks)return;d.visto=blocks;
+ const free=d.b.filter(u=>!u.stun&&!u.nob&&![...blocks.values()].includes(u));for(const a of atk){if(blocks.has(a)||!free.length||Math.random()>.4)continue;const b=pickR(free);blocks.set(a,b);free.splice(free.indexOf(b),1)}}
+function bloqueosDificil(d){limite=performance.now()+600;blocks=new Map(mejorBloqueo(d,12).pares)}
+// ataque de Intermedio: solo ataca cuando el choque le favorece a simple vista
 const atacantesNormal=(s,l)=>{const d=opp(s).b;return l.filter(a=>!d.length||a.a>=opp(s).h||d.every(b=>b.a<a.h)||l.length>d.length)};
-function hechizoDificil(s,c){const x=botRobo(s,c);if(x!==undefined)return x;const f=opp(s),tiene=n=>on(s,n),mejor=l=>[...l].sort((a,b)=>valor(b)-valor(a))[0];
- const pares=[...blocks].filter(([a,b])=>a.h>0&&b.h>0).map(([a,b])=>s.b.includes(a)?[a,b]:[b,a]);
- const muere=(u,v,extra=0)=>!u.sh&&dmg(v,u)>=u.h+extra,peligro=pares.filter(([u,v])=>muere(u,v));
- if(c.n=='Prueba de Carrine'){const n=tiene('Dede')?3:2,m=f.b.filter(u=>!u.sh&&u.h<=n);return m.length>=2||m.some(u=>valor(u)>=5)?[]:null}
- if(c.n=='Munición llameante'){const n=tiene('Johan')?3:2,u=mejor(f.b.filter(u=>!u.sh&&u.h<=n));return u?[u]:null}
- if(c.n=='Magia restauradora'){const u=mejor(s.b.filter(u=>u.m-u.h>=2&&valor(u)>=4));return u?[u]:s.h<=14?[s]:null}
- if(c.n=='Golpe de Árabas'){let top=null,p=1;for(const a of s.b)for(const e of f.b){if(e.sh||a.a+(a.n=='Kael')<e.h)continue;const v=valor(e)-(a.sh||e.a<a.h?0:valor(a));if(v>p){p=v;top=[a,e]}}return top}
- if(c.n=='Formación defensiva'){const t=peligro.filter(([u,v])=>!muere(u,v,2)).map(p=>p[0]).slice(0,2);if(!t.length)return null;const otro=s.b.find(u=>!t.includes(u));if(t.length<2&&otro)t.push(otro);return t}
- if(c.n=='Reflejo del Genmetsu'){const u=mejor(peligro.map(p=>p[0]));return u?[u]:null}
- if(c.n=='Raíces atrapantes'){const p=peligro.find(([u,v])=>v.a-2+(EL[v.el][1]==u.el)<u.h);if(p)return[p[1]];return null}
- if(c.n=='Dúo Imparable'){const extra=u=>u.n=='Kael'||u.n=='Johan'?2:1,al=[...s.b].sort((x,y)=>y.a+extra(y)-x.a-extra(x)).slice(0,2);if(!al.length)return null;
-  if(al[0].a+extra(al[0])>=f.h)return[...al,f];const e=mejor(f.b.filter(u=>!u.sh&&u.h<=al[0].a+extra(al[0])&&valor(u)>=4));return e?[...al,e]:null}
- return aimBot(s,c)}
-// la mejor combinación de unidades para gastar el maná
-function unidadDificil(s){const l=s.hand.filter(c=>c.h&&legal(s,c)),hueco=maxCampo(s)-s.b.length;let top=[],pts=0;
- for(let m=1;m<1<<Math.min(l.length,10);m++){const g=l.filter((c,i)=>m>>i&1),coste=g.reduce((n,c)=>n+c.c,0),nombres=g.filter(c=>CONDLG.includes(c.n)).map(c=>c.n);
-  if(coste>s.m||g.length>hueco||new Set(nombres).size<nombres.length)continue;const v=coste+nombres.length*.5;if(v>pts){pts=v;top=g}}
- return top.sort((a,b)=>b.c-a.c)[0]}
+// Intermedio: elige el objetivo con la regla básica de cada carta (la primera de su mano que sirva)
+function hechizoSimple(s){if(stack.some(x=>x.s==s))return;const fin=yo=>{pilaSim();combateSim();return valorar(yo)};
+ for(const c of s.hand){if(c.h||!legal(s,c))continue;const t=aimBot(s,c);if(!t||!tuplas(s,c).some(o=>o.length==t.length&&o.every(u=>t.includes(u))))continue;
+  const base=simular(mm=>fin(mm(s)));if(simular(mm=>{const yo=mm(s),k=mm(c),obj=t.map(mm);pay(yo,k);efectoSim(yo,k,obj);return fin(yo)})>base)return{c,t}}}
+// ---- turno de la CPU ----
 async function botAct(s){const n=nivel(s);
- if(phase=='block'&&!stack.length)[bloqueosFacil,botBlocks,bloqueosDificil][n](s);
- const spell=()=>{if(!n&&Math.random()<.5)return;for(const c of s.hand){if(c.h||!legal(s,c)||stack.some(x=>x.s==s))continue;const t=(n==2?hechizoDificil:aimBot)(s,c);if(t&&t.length>=(tgs(c,s)=='ae'?2:0))return[c,t]}};
+ if(phase=='block'&&!stack.length){if(n==2){if(s.visto!=blocks){bloqueosDificil(s);s.visto=blocks}}else[bloqueosFacil,botBlocks][n](s)}
  await wait(600);
- const libre_=phase=='play'&&!stack.length,puede=libre_&&token==s&&!attacked;
- const atacar=l=>{atk=l;blocks=new Map;return attack(s)};
- if(n==2&&puede){const a=atacantesDificil(s);if(a.letal)return atacar(a.l)}
- if(libre_){const u=s.hand.filter(c=>c.h&&legal(s,c)).sort((a,b)=>b.c-a.c);
-  const c=n==2?unidadDificil(s):n?u[0]:Math.random()<.7?pickR(u):null;if(c)return playCard(s,c)}
- const sp=spell();if(sp)return playCard(s,...sp);
- if(puede){const l=s.b.filter(puedeAtacar),good=n?atacantesNormal(s,l):Math.random()<.65?l.filter(()=>Math.random()<.6):[];
-  if(good.length)return atacar(good)}
+ const quieta=phase=='play'&&!stack.length,puede=quieta&&token==s&&!attacked&&s.b.some(puedeAtacar);
+ const atacar=l=>{atk=l;blocks=new Map;return attack(s)},lanzar=j=>playCard(s,j.c,j.t);
+ const unidades=quieta?s.hand.filter(c=>c.h&&legal(s,c)):[];
+ limite=performance.now()+(n==2?1200:600);
+ if(n==2){
+  const ataque=puede?mejorAtaque(s):null;
+  if(ataque&&ataque.v>=GANA)return atacar(ataque.l);
+  limite=performance.now()+900;
+  let l=jugadasHechizo(s);if(puede&&l.length)l=conAtaque(s,l,ataque.v);
+  const sp=elegirJugada(l,.3);if(sp&&sp.d>=GANA/2)return lanzar(sp);
+  // primero el hechizo si prepara un ataque claramente mejor; si no, primero desarrollar la mesa
+  if(sp&&sp.plan>=3)return lanzar(sp);
+  const u=quieta&&mejorUnidad(s);if(u)return playCard(s,u);
+  if(sp)return lanzar(sp);
+  if(puede){limite=performance.now()+900;const a=mejorAtaque(s);if(a.l.length)return atacar(a.l)}
+ }else if(n==1){
+  const u=unidades.sort((a,b)=>b.c-a.c)[0];if(u)return playCard(s,u);
+  // hechizos por regla simple, carta a carta: no planea combinaciones; solo descarta los que no harían nada bueno
+  const sp=hechizoSimple(s);if(sp)return lanzar(sp);
+  if(puede){const a=s.b.filter(puedeAtacar),f=opp(s),libres=f.b.filter(u=>!u.stun&&!u.nob).length,pasa=[...a].sort((x,y)=>x.a-y.a).slice(0,Math.max(0,a.length-libres)).reduce((t,u)=>t+u.a,0);
+   const g=pasa>=f.h?a:atacantesNormal(s,a);if(g.length)return atacar(g)}
+ }else{
+  if(unidades.length&&Math.random()<.7)return playCard(s,pickR(unidades));
+  if(Math.random()<.3){const l=jugadasHechizo(s).filter(j=>j.d>.3);if(l.length)return lanzar(pickR(l))}
+  if(puede){const a=s.b.filter(puedeAtacar),f=opp(s),remate=!f.b.length&&a.reduce((t,u)=>t+u.a,0)>=f.h,g=remate?a:Math.random()<.6?a.filter(()=>Math.random()<.55):[];if(g.length)return atacar(g)}
+ }
  return pass(s)}
 // ===== MENÚ PRINCIPAL =====
 function limpiar(){VOZ.length=0;VIVAS.forEach(e=>e.remove());VIVAS.clear();vozAct=null;$('conf').hidden=true;alConfirmar=null;gid++;clearTimeout(autoT);cerrarDetalle();hudAnims.forEach(a=>a.cancel());hudAnims=[];finTexto='';paused=false;evolving=0;evoQ=Promise.resolve();busy=true;stack=[];atk=[];blocks=new Map;pick=sel=aim=null;fighting=false;$('menu').hidden=true;
  document.querySelectorAll('.fly,.pop,.flash,.rayofx,#mull').forEach(e=>e.remove());$('ln').innerHTML='';const v=$('velo');if(v){v.hidden=true;$('guia').hidden=true}}
-function panel(id){const m=$('inicio');m.hidden=false;m.dataset.p=id;for(const p of m.querySelectorAll('section'))p.hidden=p.id!='p-'+id;if(id=='mazos')pintarMazos();if(id=='mazor')pintarRival();pintarActual();pintarElo()}
+function panel(id){const m=$('inicio');m.hidden=false;m.dataset.p=id;for(const p of m.querySelectorAll('section'))p.hidden=p.id!='p-'+id;if(id=='mazos')pintarMazos();pintarActual();pintarElo()}
 function irMenu(id='main'){if(!over)puntuar(0);limpiar();panel(id);if(etapa!='menu'){over=false;playMusic('menu')}}
 function ponerSfx(v){sfxVol=v/100;$('sfxv').value=v;$('sfxn').textContent=v;guardar('sfx',v)}
 function ponerRitmo(v){ritmo=v;guardar('ritmo',v);for(const b of $('m-ritmo').children)b.classList.toggle('activo',+b.dataset.v==v)}
@@ -1289,7 +1429,6 @@ const opciones=()=>[...FIJOS,...misMazos.map(m=>({...m,v:'c:'+m.id,n:cuantas(m)}
 const mazoActual=()=>{const l=opciones();return l.find(m=>m.v==actual&&(m.n==null||m.n==TOTAL))||l[0]};
 function pintarActual(){const m=mazoActual(),b=$('actual');actual=m.v;b.innerHTML=`<small>Mazo actual</small>${avatar(m.icono)}<b></b>`;b.querySelector('b').textContent=m.nombre}
 $('actual').onclick=()=>{volverA=$('inicio').dataset.p;panel('mazos')};
-function pintarRival(){$('rival-mazos').replaceChildren(...[...FIJOS,{v:'0',nombre:'Set al azar',icono:'?'}].map(m=>{const b=ficha('button',m,'');b.dataset.mazor=m.v;return b}))}
 function pintarMazos(){const g=nodo('div','grilla'),enUso=mazoActual().v;
  for(const m of opciones()){const propio=misMazos.find(x=>'c:'+x.id==m.v),falta=propio&&m.n!=TOTAL;
   const e=ficha('div',m,propio?`${m.n}/${TOTAL}${falta?' · incompleto':''}`:m.v=='0'?'Set 1 o Set 2':'Mazo del juego');
@@ -1318,8 +1457,7 @@ function menuListo(){
  $('inicio').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.ir)panel(b.dataset.ir);
   if(b.dataset.dif){dif=+b.dataset.dif;panel('rival')}
-    if(b.dataset.rival){rival=b.dataset.rival;panel('mazor')}
-  if(b.dataset.mazor){mazoP=elegirSet(mazoActual().v);mazoE=elegirSet(b.dataset.mazor);infoP=infoMazo(mazoP);infoE=infoMazo(mazoE);$('inicio').hidden=true;start()}
+    if(b.dataset.rival){rival=b.dataset.rival;const[nombre,cartas]=MAZOS_CPU[rival];mazoP=elegirSet(mazoActual().v);mazoE=nombresDe({cartas});infoP=infoMazo(mazoP);infoE={nombre,icono:RIVALES[rival].ic};$('inicio').hidden=true;start()}
   if('op' in b.dataset){verCuenta(false);$('cuentab').hidden=false;$('devb').hidden=$('dev').hidden=$('pbtns').hidden=true;$('menu').hidden=false}});
  $('m-ritmo').onclick=e=>{const v=e.target.dataset.v;if(v)ponerRitmo(+v)};
  $('rivales').innerHTML=Object.entries(RIVALES).map(([k,r])=>`<button data-rival="${k}"><span class="art ${r.ic.length==2&&r.ic>'a'&&r.ic<'z'?r.ic:'emoji-'+k}">${/^[a-z]+$/.test(r.ic)?'':r.ic}</span><b>${r.n}</b><small>${r.d}</small></button>`).join('');
@@ -1591,7 +1729,7 @@ $('p-online').onclick=e=>{const d=e.target.dataset,mazo=()=>elegirSet(mazoActual
 #inicio .full>*{flex:none}.full .grilla{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:1300px}.full .grilla[hidden]{display:none}
 .mz{display:flex;align-items:center;gap:12px;text-align:left}div.mz{padding:10px 14px;background:#4a3015;border:3px solid #d8b25c;border-radius:14px;color:#fff0c4}
 .mz .art.av,.icono .art.av,.iconos .art.av{display:block;flex:none;width:64px;height:64px;line-height:64px;border-radius:50%;text-align:center}
-.mz b,.mz small{display:block}.mz .boton.chico{width:auto}#p-mazor #rival-mazos{display:flex;flex-direction:column;gap:12px}#rival-mazos .mz{width:340px}.mz.uso{border-color:#7dff8a}
+.mz b,.mz small{display:block}.mz .boton.chico{width:auto}.mz.uso{border-color:#7dff8a}
 #actual{position:absolute;left:16px;top:50%;transform:translateY(-50%);z-index:5;width:180px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;background:#4a3015;color:#fff0c4;border:3px solid #d8b25c;border-radius:16px;font:18px Georgia,serif}
 #actual .art.av{display:block;width:96px;height:96px;line-height:96px;border-radius:50%;text-align:center;font-size:48px}#actual b{max-width:100%;overflow-wrap:anywhere}
 #inicio[data-p=mazos] #actual,#inicio[data-p=editor] #actual{display:none}
@@ -1819,17 +1957,17 @@ window.haciaMazo=e=>{const d=$('dP').getBoundingClientRect(),r=e.getBoundingClie
 </script>
 <style>
 /* ventanas previas a la partida CPU: mismo formato que las del juego */
-#inicio #p-dificultad,#inicio #p-rival,#inicio #p-mazor{inset:auto;left:50%;top:50%;translate:-50% -50%;transform:none;box-sizing:border-box;width:1100px;max-height:840px;overflow-y:auto;justify-content:flex-start;gap:24px;padding:0 30px 30px;background:#3b2710f7;border:4px solid #d8b25c;border-radius:22px;box-shadow:0 0 0 2000px #1a1006bf;color:#fff0c4;touch-action:pan-y}
+#inicio #p-dificultad,#inicio #p-rival{inset:auto;left:50%;top:50%;translate:-50% -50%;transform:none;box-sizing:border-box;width:1100px;max-height:840px;overflow-y:auto;justify-content:flex-start;gap:24px;padding:0 30px 30px;background:#3b2710f7;border:4px solid #d8b25c;border-radius:22px;box-shadow:0 0 0 2000px #1a1006bf;color:#fff0c4;touch-action:pan-y}
 #inicio #p-rival{width:1260px}
-#p-dificultad h2,#p-rival h2,#p-mazor h2{position:sticky;top:0;z-index:2;align-self:stretch;margin:0 -30px;padding:24px 200px;text-align:center;font:bold 38px/1.2 Georgia,serif;background:#3b2710;border-bottom:2px solid #d8b25c88}
-#inicio :is(#p-dificultad,#p-rival,#p-mazor)>button[data-ir]{position:absolute;top:16px;left:18px;z-index:3;width:auto;min-width:160px;padding:12px 20px;font-size:26px}
+#p-dificultad h2,#p-rival h2{position:sticky;top:0;z-index:2;align-self:stretch;margin:0 -30px;padding:24px 200px;text-align:center;font:bold 38px/1.2 Georgia,serif;background:#3b2710;border-bottom:2px solid #d8b25c88}
+#inicio :is(#p-dificultad,#p-rival)>button[data-ir]{position:absolute;top:16px;left:18px;z-index:3;width:auto;min-width:160px;padding:12px 20px;font-size:26px}
 #inicio #p-dificultad:not([hidden]){flex-direction:row;flex-wrap:wrap;justify-content:center}
 #p-dificultad h2{flex:0 0 calc(100% + 60px)}
 #inicio #p-dificultad [data-dif]{width:310px;min-height:240px;padding:20px;font-size:40px;display:flex;flex-direction:column;justify-content:center;gap:16px}
 #p-dificultad [data-dif]::after{font:24px/1.35 system-ui,sans-serif}
 #p-dificultad [data-dif="0"]::after{content:'Para aprender sin apuro'}#p-dificultad [data-dif="1"]::after{content:'Un duelo equilibrado'}#p-dificultad [data-dif="2"]::after{content:'El mayor desafío'}
 #p-rival #rivales{width:100%;gap:20px}#p-rival #rivales button{width:276px}#p-rival #rivales b{font-size:28px}#p-rival #rivales small{font-size:20px;line-height:1.3}#p-rival #rivales .art{height:200px;line-height:200px;border-radius:8px}
-#p-mazor #rival-mazos{align-self:stretch;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:20px}#p-mazor #rival-mazos .mz{width:500px;min-height:120px;box-sizing:border-box;font-size:22px}#p-mazor #rival-mazos b{font-size:28px}#p-mazor #rival-mazos .boton.chico{font-size:24px;padding:12px 22px}
+
 </style>
 <style>
 /* arrastre múltiple: barrer la zona pasiva y lanzar el grupo */
@@ -2213,6 +2351,8 @@ setInterval(latido,15000);conecta();pinta();
 (()=>{
 // NOTA PARA CLAUDE (novedades): en CADA versión nueva actualiza NOVEDADES con los cambios, en lenguaje de jugador.
 const NOVEDADES=[
+ ['Versión 4.4.0',['La CPU aprendió a jugar: usa mejor sus hechizos, sus ataques y sus bloqueos.','Cada dificultad juega distinto: Fácil es un principiante, Intermedio juega con sentido y Difícil planea combinaciones y busca el remate.']],
+ ['Versión 4.3.9',['Cada rival de la CPU juega ahora su propio mazo, pensado para su personaje.','Ya no hay que elegir el set del rival: tócalo y empieza la partida.']],
  ['Versión 4.3.8',['Nuevo botón de chat para escribirle a tu rival en las partidas online.','Los botones del centro volvieron a su tamaño normal y «Volver» ya no queda fuera de la pantalla.','Arreglos para tablets.']],
  ['Versión 4.3.7',['La versión, las novedades y los amigos se ven en todas las secciones del menú.','En teléfonos, más botones grandes: editor de mazos, amigos, novedades y opciones.']],
  ['Versión 4.3.6',['Carrine y Azurine tienen arte nuevo al despertar.','En teléfonos, los botones son más grandes y están más lejos de la orilla.']],
