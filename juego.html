@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <script>
-window.CB_V='4.3.7';
+window.CB_V='4.3.8';
 /* NOTA PARA CLAUDE (numeración de versiones, formato X.Y.Z): en cada versión nueva se suma 1 SOLO al último número, hasta 9.
    Después del 9, el número del centro sube 1 y el último vuelve a empezar en 0 (4.2.9 → 4.3.0 → 4.3.1). El primero no se cambia. */
 /* NOTA PARA CLAUDE (actualizaciones): la versión se cambia SOLO en window.CB_V. Se publica en github.com/TuMama3000/cardbound-updates (rama main):
@@ -2213,6 +2213,7 @@ setInterval(latido,15000);conecta();pinta();
 (()=>{
 // NOTA PARA CLAUDE (novedades): en CADA versión nueva actualiza NOVEDADES con los cambios, en lenguaje de jugador.
 const NOVEDADES=[
+ ['Versión 4.3.8',['Nuevo botón de chat para escribirle a tu rival en las partidas online.','Los botones del centro volvieron a su tamaño normal y «Volver» ya no queda fuera de la pantalla.','Arreglos para tablets.']],
  ['Versión 4.3.7',['La versión, las novedades y los amigos se ven en todas las secciones del menú.','En teléfonos, más botones grandes: editor de mazos, amigos, novedades y opciones.']],
  ['Versión 4.3.6',['Carrine y Azurine tienen arte nuevo al despertar.','En teléfonos, los botones son más grandes y están más lejos de la orilla.']],
  ['⬇️ Botón de actualizaciones',['El botón de descarga está en la esquina del menú: tócalo para buscar versiones nuevas. No aparece en partida.']],
@@ -2343,8 +2344,6 @@ addEventListener('load',()=>setTimeout(()=>{
 </template>
 <style id="hud-movil">
 /* HUD táctil: botones grandes y alejados del borde (escena de 900 px de alto) */
-.movil .boton{min-height:92px!important;font-size:30px!important}
-.movil .boton.chico{min-height:84px!important;min-width:200px;font-size:28px!important}
 .movil #stage #top{right:32px!important;top:24px!important;width:auto!important;height:auto!important;display:flex;gap:16px;align-items:center}
 .movil #stage #top #pz.boton{min-height:96px!important;min-width:140px;margin:0;position:static}
 .movil #stage #top #am-juego{width:96px!important;height:96px!important;font-size:44px!important;position:static}
@@ -2353,22 +2352,41 @@ addEventListener('load',()=>setTimeout(()=>{
 .movil #cb-upd-mini{width:104px!important;height:104px!important;left:40px!important;bottom:28px!important}
 .movil #stage #go,.movil #stage #turno{right:40px!important}
 .movil #stage #turno{top:278px!important}
-.movil #stage #pf-e{top:128px!important;left:1752px}
-.movil #stage #pf-p{top:722px!important;left:1752px}
+.movil #stage #pf-e{top:128px!important}
+.movil #stage #pf-p{top:722px!important}
 .movil #stage .qb{left:40px!important}
 .movil #elos{left:36px!important;top:24px!important;font-size:22px}
-/* menú de pausa y opciones (van con zoom 1.6) */
-.movil #menu>div{max-height:60vh;overflow-y:auto}
-.movil #menu button,.movil #menu button.boton{min-height:54px!important;min-width:96px;font-size:19px!important}
 /* amigos, novedades, versión y menú de modo */
 .movil #am-win{width:520px!important;font-size:24px;padding-right:24px;box-sizing:border-box}
 .movil #am-win button,.movil #am-win input{min-height:80px!important;min-width:100px;font-size:24px!important}
 .movil #nv button{min-height:88px;min-width:260px;font-size:28px}
 .movil #version{right:40px!important;bottom:32px!important;font-size:22px}
-.movil #p-modo{translate:0 -48px}
 .movil #p-editor .caja{zoom:1.35}
 .movil #p-editor .mas{gap:4px}
 .movil #p-editor .mas button{width:56px;height:56px;font-size:34px}
-.movil input[type=range]{height:56px}
 .movil #am-win{padding-top:24px}
 </style>
+<style>
+#chat-riv{position:absolute;right:58px;top:596px;width:104px;height:104px;border-radius:50%;border:4px solid #d8b25c;background:#2b1b3d;font-size:50px;padding:0;z-index:57;cursor:pointer}
+#chat-caja{position:absolute;left:50%;top:110px;translate:-50% 0;display:flex;gap:14px;padding:16px;border-radius:16px;background:#1a1006f2;border:3px solid #d8b25c;z-index:58}
+#chat-riv[hidden],#chat-caja[hidden]{display:none}
+#chat-caja input{width:620px;font-size:32px;padding:14px;border-radius:10px;border:2px solid #d8b25c}
+#chat-caja button{min-width:96px;min-height:84px;font-size:30px;border-radius:10px;border:2px solid #d8b25c;background:#5a3c1a;color:#fff0c4}
+</style>
+<script>
+/* Chat con el rival (solo online): los mensajes salen en los mismos globos de diálogo que los de la CPU */
+(()=>{const st=document.getElementById('stage'),b=document.createElement('button'),caja=document.createElement('div');
+b.id='chat-riv';b.textContent='💬';b.title=b.ariaLabel='Escribir al rival';b.hidden=true;
+caja.id='chat-caja';caja.hidden=true;caja.innerHTML='<input maxlength="80" placeholder="Mensaje para el rival" enterkeyhint="send"><button>Enviar</button><button aria-label="Cerrar">✕</button>';
+st.append(b,caja);const[txt,ok,no]=caja.children;
+const limpia=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),globos={};
+function burbuja(lado,nombre,t){const f=document.querySelector('#'+lado+' .foto');if(!f)return;if(globos[lado])quitaVoz(globos[lado]);
+ decir({key:limpia(nombre),txt:limpia(t),r:f.getBoundingClientRect(),g:gid});globos[lado]=[...VIVAS].pop()}
+function envia(){const t=txt.value.trim();if(!t||!NET||!NET.jugando)return;enviar({k:'chat',t});burbuja('pf-p',miNombre(),t);txt.value='';txt.blur();caja.hidden=true}
+b.onclick=()=>{caja.hidden=!caja.hidden;if(!caja.hidden)txt.focus()};
+addEventListener('scroll',()=>{if(document.documentElement.classList.contains('movil')&&!document.activeElement?.matches('input'))scrollTo(0,0)});
+ok.onclick=envia;no.onclick=()=>{txt.blur();caja.hidden=true};txt.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')envia()};
+const llega0=llega;llega=(N,m)=>{if(NET==N&&m.k=='chat'&&(!N.par||m.id==N.par)&&m.seq==N.espera){N.espera++;
+ const n=document.querySelector('#pf-e b'),t=String(m.t||'').slice(0,80);if(t)burbuja('pf-e',n?n.textContent:'Rival',t);return}llega0(N,m)};
+setInterval(()=>{const on=!!(NET&&NET.jugando&&document.getElementById('inicio').hidden);b.hidden=!on;if(!on)caja.hidden=true},400)})();
+</script>
