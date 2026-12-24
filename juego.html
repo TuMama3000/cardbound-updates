@@ -1,24 +1,13 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <script>
-window.CB_V='4.26';
+window.CB_V='4.28';
 /* NOTA PARA CLAUDE (actualizaciones): la versión se cambia SOLO en window.CB_V. Se publica en github.com/TuMama3000/cardbound-updates (rama main):
-   juego.html y version.json {v,bytes,sig}; sig = RSA PKCS1v1.5 SHA-256 en base64, con la clave del kit, del texto v+"\n"+sha256hex(juego.html). */
-(()=>{if(window.__cb)return;
- const L=localStorage,num=v=>String(v).split('.').reduce((a,x)=>a*1000+ +x,0);
- window.cbBD=(modo,f)=>new Promise((ok,mal)=>{const r=indexedDB.open('cb-upd',1);r.onupgradeneeded=()=>r.result.createObjectStore('j');r.onerror=()=>mal(r.error);
-  r.onsuccess=()=>{const t=r.result.transaction('j',modo),q=f(t.objectStore('j'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onerror=t.onabort=()=>mal(t.error)}});
- try{const v=L.getItem('cardbound-upd');if(!v||num(v)<=num(window.CB_V))return;
-  const fallos=+L.getItem('cardbound-upd-intentos')||0;
-  if(fallos>=2){L.removeItem('cardbound-upd');L.setItem('cardbound-upd-mala',v);return}
-  L.setItem('cardbound-upd-intentos',fallos+1);
-  window.__cb=1;window.stop();
-  const volver=()=>{L.removeItem('cardbound-upd');location.reload()};
-  cbBD('readonly',o=>o.get('juego')).then(h=>{if(!h)return volver();
-   let cargo=false;document.open();addEventListener('load',()=>cargo=true);document.write(h);document.close();
-   setTimeout(()=>{if(!cargo)dispatchEvent(new Event('load'))},1500)}).catch(volver);
- }catch(e){}
-})();
+   juego.html (este archivo) y version.json {v,bytes,sig}; sig = RSA PKCS1v1.5 SHA-256 en base64, con la clave del kit, del texto v+"\n"+sha256hex(juego.html).
+   AL EMPAQUETAR: assets/index.html NO es este archivo, sino la plantilla de <template id="cb-cargador"> con @V@=versión y @BASE@=este HTML como cadena JSON (con "</" escrito "<\/").
+   NUNCA usar window.stop() antes de document.write: el navegador ignora la escritura. */
+window.cbBD=(modo,f)=>new Promise((ok,mal)=>{const r=indexedDB.open('cb-upd',1);r.onupgradeneeded=()=>r.result.createObjectStore('j');r.onerror=()=>mal(r.error);
+ r.onsuccess=()=>{const t=r.result.transaction('j',modo),q=f(t.objectStore('j'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onerror=t.onabort=()=>mal(t.error)}});
 </script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2096,8 +2085,6 @@ function firmaValida(texto,sig){let b=BigInt('0x'+Array.from(atob(sig),c=>c.char
  const fin='003031300d060960864801650304020105000420'+sha256(new TextEncoder().encode(texto)),len=Math.ceil(N.toString(16).length/2)*2;
  return r.toString(16).padStart(len,'0')==='0001'+'f'.repeat(len-4-fin.length)+fin}
 /*FINPURO*/
-// la versión que arrancó bien deja de estar a prueba
-setTimeout(()=>{if(typeof appAtras=='function'&&window.ajustaCartas)L.removeItem('cardbound-upd-intentos')},3000);
 function aviso(texto,botones){document.getElementById('cb-upd')?.remove();const d=document.createElement('div');d.id='cb-upd';
  d.style.cssText='position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:999;background:#14101c;color:#fff;border:2px solid #c9a227;border-radius:1vw;padding:2vh 2vw;font:2vw sans-serif;display:flex;gap:1.5vw;align-items:center;white-space:nowrap';
  const t=document.createElement('span');t.textContent=texto;d.append(t);
@@ -2116,3 +2103,29 @@ setTimeout(async()=>{try{const i=await(await bajar('version.json')).json();
 }catch(e){}},2500);
 })();
 </script>
+<template id="cb-cargador"><!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<body style="margin:0;background:#000;color:#fff;font:20px sans-serif;display:flex;height:100vh;align-items:center;justify-content:center">Cargando…
+<script>
+(()=>{const MIA='@V@',BASE=@BASE@;
+const L=localStorage,num=v=>String(v).split('.').reduce((a,x)=>a*1000+ +x,0);
+let v=null;
+const volver=()=>{L.setItem('cardbound-upd-mala',v);L.removeItem('cardbound-upd');L.removeItem('cardbound-upd-intentos');location.reload()};
+function escribir(h,descargada){let cargo=false;document.open();addEventListener('load',()=>cargo=true);
+ // el vigilante se programa antes de escribir: actúa aunque la versión nueva falle
+ if(descargada)setTimeout(()=>{if(typeof appAtras=='function'&&window.ajustaCartas)L.removeItem('cardbound-upd-intentos');else volver()},8000);
+ try{document.write(h);document.close()}catch(e){if(descargada)return volver();throw e}
+ setTimeout(()=>{if(!cargo)dispatchEvent(new Event('load'))},1500)}
+const leer=()=>new Promise((ok,mal)=>{const r=indexedDB.open('cb-upd',1);r.onupgradeneeded=()=>r.result.createObjectStore('j');r.onerror=()=>mal(r.error);
+ r.onsuccess=()=>{const q=r.result.transaction('j').objectStore('j').get('juego');q.onsuccess=()=>{r.result.close();ok(q.result)};q.onerror=()=>mal(q.error)}});
+addEventListener('load',()=>setTimeout(()=>{
+ try{v=L.getItem('cardbound-upd');
+  if(v&&num(v)>num(MIA)){const n=+L.getItem('cardbound-upd-intentos')||0;
+   if(n>=2)return volver();
+   L.setItem('cardbound-upd-intentos',n+1);
+   return void leer().then(h=>h?escribir(h,true):volver(),()=>escribir(BASE))}
+ }catch(e){}
+ escribir(BASE)},0));
+})();
+</script>
+</template>
